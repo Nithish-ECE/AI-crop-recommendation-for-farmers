@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care Dashboard – Your smart agricultural companion. View crop recommendations, weather, market prices and more."/>
+  <title>Crop Care – Dashboard</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+
+<!-- Navbar -->
+<header class="navbar" id="mainNavbar"></header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="mainSidebar"></aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Hero -->
+    <div class="dash-hero mb-6">
+      <div style="max-width:600px;">
+        <p style="color:var(--clr-primary);font-size:0.85rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;">🌾 Smart Farming Platform</p>
+        <h1 class="page-title" id="dashGreeting" data-i18n="dash_welcome">Welcome to Crop Care</h1>
+        <p class="page-subtitle" data-i18n="dash_sub">Your smart agricultural companion for better yield & profit</p>
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="crop-recommendation.html" class="btn btn-primary">🌾 Get Crop Advice</a>
+          <a href="disease-detection.html" class="btn btn-secondary">🔬 Diagnose Disease</a>
+          <a href="market-price.html" class="btn btn-secondary">📈 Market Prices</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid-4 mb-6" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-icon">🌾</div>
+        <div class="stat-value" id="statCrops">16+</div>
+        <div class="stat-label">Crops in Database</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value">8+</div>
+        <div class="stat-label">Govt Schemes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value">500+</div>
+        <div class="stat-label">Markets Tracked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🌐</div>
+        <div class="stat-value">22</div>
+        <div class="stat-label">Indian Languages</div>
+      </div>
+    </div>
+
+    <!-- State Selector + Results -->
+    <div class="grid-2 mb-6" style="grid-template-columns:340px 1fr;gap:20px;">
+      <!-- State Selection Card -->
+      <div class="card" style="height:fit-content;">
+        <div class="card-header">
+          <span class="card-title">📍 <span data-i18n="dash_select_state">Select Your State</span></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">State / Union Territory</label>
+          <select id="stateSelect" class="form-control" onchange="onStateSelect()">
+            <option value="" data-i18n="dash_state_ph">-- Select State --</option>
+          </select>
+        </div>
+        <div class="form-group" id="seasonInfo" style="display:none;">
+          <label class="form-label">🌿 Local Season</label>
+          <div id="seasonBadges" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+        <div id="soilInfo" style="display:none;">
+          <label class="form-label" style="font-size:0.85rem;font-weight:600;color:var(--clr-text2);">Predominant Soil Type</label>
+          <p id="soilText" style="font-size:0.85rem;color:var(--clr-text3);margin-top:4px;"></p>
+        </div>
+        <div id="rainfallInfo" style="display:none;margin-top:12px;">
+          <label class="form-label" style="font-size:0.85rem;font-weight:600;color:var(--clr-text2);">Average Rainfall</label>
+          <p id="rainfallText" style="font-size:0.85rem;color:var(--clr-text3);margin-top:4px;"></p>
+        </div>
+      </div>
+
+      <!-- Weather Card -->
+      <div class="weather-big" id="weatherCard">
+        <div class="weather-icon" id="weatherIcon">⛅</div>
+        <div>
+          <p style="font-size:0.8rem;color:var(--clr-text3);margin-bottom:4px;" id="weatherLocation">Select a state to see weather</p>
+          <div class="weather-temp" id="weatherTemp">28°C</div>
+          <p style="color:var(--clr-text2);font-size:0.9rem;" id="weatherCond">Partly Cloudy</p>
+          <div style="display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;">
+            <div style="text-align:center;">
+              <div style="font-size:0.75rem;color:var(--clr-text3);">💧 Humidity</div>
+              <div style="font-weight:700;font-size:0.9rem;" id="weatherHum">72%</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:0.75rem;color:var(--clr-text3);">💨 Wind</div>
+              <div style="font-weight:700;font-size:0.9rem;" id="weatherWind">12 km/h</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:0.75rem;color:var(--clr-text3);">🌧️ Rain Chance</div>
+              <div style="font-weight:700;font-size:0.9rem;" id="weatherRain">35%</div>
+            </div>
+          </div>
+          <a href="weather.html" class="btn btn-sm btn-outline mt-2" style="margin-top:12px;">Full Forecast →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Suitable Crops -->
+    <div class="card mb-6" id="cropSection" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">🌾 <span data-i18n="dash_suitable_crops">Suitable Crops</span> – <span id="cropStateLabel"></span></span>
+        <a href="crop-recommendation.html" class="btn btn-sm btn-outline">Detailed Recommendation →</a>
+      </div>
+      <div class="grid-auto" id="cropGrid"></div>
+    </div>
+
+    <!-- Tips + Quick Links -->
+    <div class="grid-2 mb-6">
+      <!-- Crop Tips -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💡 <span data-i18n="dash_tips">Crop Health Tips</span></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;" id="tipsList">
+          <div class="alert alert-success">🌱 Apply organic compost before the monsoon season for soil enrichment.</div>
+          <div class="alert alert-warning">⚠️ High humidity expected this week. Watch for fungal diseases.</div>
+          <div class="alert alert-info">💧 Drip irrigation saves 40% water. Consider installing for your field.</div>
+          <div class="alert alert-success">🐝 Maintain 5 meter buffer without pesticides near water bodies.</div>
+        </div>
+      </div>
+
+      <!-- Quick Access -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚡ Quick Access</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <a href="crop-recommendation.html" class="card" style="text-align:center;padding:16px;text-decoration:none;border-radius:12px;">
+            <div style="font-size:1.8rem;margin-bottom:6px;">🌾</div>
+            <div style="font-size:0.8rem;font-weight:600;" data-i18n="nav_crops">Crop Recommendation</div>
+          </a>
+          <a href="fertilizer.html" class="card" style="text-align:center;padding:16px;text-decoration:none;border-radius:12px;">
+            <div style="font-size:1.8rem;margin-bottom:6px;">🧪</div>
+            <div style="font-size:0.8rem;font-weight:600;" data-i18n="nav_fertilizer">Fertilizer Guide</div>
+          </a>
+          <a href="disease-detection.html" class="card" style="text-align:center;padding:16px;text-decoration:none;border-radius:12px;">
+            <div style="font-size:1.8rem;margin-bottom:6px;">🔬</div>
+            <div style="font-size:0.8rem;font-weight:600;" data-i18n="nav_disease">Disease Detection</div>
+          </a>
+          <a href="schemes.html" class="card" style="text-align:center;padding:16px;text-decoration:none;border-radius:12px;">
+            <div style="font-size:1.8rem;margin-bottom:6px;">📋</div>
+            <div style="font-size:0.8rem;font-weight:600;" data-i18n="nav_schemes">Govt Schemes</div>
+          </a>
+          <a href="market-price.html" class="card" style="text-align:center;padding:16px;text-decoration:none;border-radius:12px;">
+            <div style="font-size:1.8rem;margin-bottom:6px;">📈</div>
+            <div style="font-size:0.8rem;font-weight:600;" data-i18n="nav_market">Market Price</div>
+          </a>
+          <a href="expert-contacts.html" class="card" style="text-align:center;padding:16px;text-decoration:none;border-radius:12px;">
+            <div style="font-size:1.8rem;margin-bottom:6px;">👨‍🌾</div>
+            <div style="font-size:0.8rem;font-weight:600;" data-i18n="nav_experts">Expert Contacts</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Farming Calendar Preview -->
+    <div class="card mb-6">
+      <div class="card-header">
+        <span class="card-title">📅 Farming Calendar – Paddy (Current Season)</span>
+        <a href="farming-calendar.html" class="btn btn-sm btn-outline">Full Calendar →</a>
+      </div>
+      <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">
+        <div class="card" style="min-width:160px;padding:16px;border-color:var(--clr-primary);text-align:center;">
+          <div style="font-size:1.5rem;margin-bottom:8px;">🚜</div>
+          <div style="font-size:0.75rem;color:var(--clr-primary);font-weight:700;margin-bottom:4px;">Week 1</div>
+          <div style="font-size:0.85rem;font-weight:600;">Land Preparation</div>
+        </div>
+        <div class="card" style="min-width:160px;padding:16px;text-align:center;">
+          <div style="font-size:1.5rem;margin-bottom:8px;">🌱</div>
+          <div style="font-size:0.75rem;color:var(--clr-primary);font-weight:700;margin-bottom:4px;">Week 2-3</div>
+          <div style="font-size:0.85rem;font-weight:600;">Nursery & Sowing</div>
+        </div>
+        <div class="card" style="min-width:160px;padding:16px;text-align:center;">
+          <div style="font-size:1.5rem;margin-bottom:8px;">🌾</div>
+          <div style="font-size:0.75rem;color:var(--clr-primary);font-weight:700;margin-bottom:4px;">Week 5</div>
+          <div style="font-size:0.85rem;font-weight:600;">Transplanting</div>
+        </div>
+        <div class="card" style="min-width:160px;padding:16px;text-align:center;">
+          <div style="font-size:1.5rem;margin-bottom:8px;">💧</div>
+          <div style="font-size:0.75rem;color:var(--clr-primary);font-weight:700;margin-bottom:4px;">Week 6</div>
+          <div style="font-size:0.85rem;font-weight:600;">First Irrigation</div>
+        </div>
+        <div class="card" style="min-width:160px;padding:16px;text-align:center;">
+          <div style="font-size:1.5rem;margin-bottom:8px;">🌸</div>
+          <div style="font-size:0.75rem;color:var(--clr-primary);font-weight:700;margin-bottom:4px;">Week 16</div>
+          <div style="font-size:0.85rem;font-weight:600;">Flowering</div>
+        </div>
+        <div class="card" style="min-width:160px;padding:16px;text-align:center;">
+          <div style="font-size:1.5rem;margin-bottom:8px;">✂️</div>
+          <div style="font-size:0.75rem;color:var(--clr-primary);font-weight:700;margin-bottom:4px;">Week 21</div>
+          <div style="font-size:0.85rem;font-weight:600;">Harvest</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('dashboard');
+    buildSidebar('dashboard');
+
+    // Greeting
+    const user = Session.getUser();
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? '🌅 Good Morning' : hour < 17 ? '☀️ Good Afternoon' : '🌙 Good Evening';
+    const greetEl = document.getElementById('dashGreeting');
+    if (greetEl && user) greetEl.textContent = greeting + ', ' + (user.name || 'Farmer') + '!';
+
+    // State dropdown
+    buildStateDropdown(document.getElementById('stateSelect'), '-- Select State --');
+
+    // Restore last state
+    const lastState = localStorage.getItem('cc_state');
+    if (lastState) {
+      document.getElementById('stateSelect').value = lastState;
+      onStateSelect();
+    }
+
+    // Language change
+    document.addEventListener('langChange', () => {
+      buildNavbar('dashboard');
+      buildSidebar('dashboard');
+    });
+  });
+
+  function onStateSelect() {
+    const state = document.getElementById('stateSelect').value;
+    if (!state) return;
+    localStorage.setItem('cc_state', state);
+
+    // State info
+    const info = STATE_INFO[state] || STATE_INFO['default'];
+    const seasonDiv = document.getElementById('seasonInfo');
+    const seasonBadges = document.getElementById('seasonBadges');
+    seasonDiv.style.display = 'block';
+    seasonBadges.innerHTML = info.season.split(',').map(s =>
+      `<span class="badge badge-green">${s.trim()}</span>`
+    ).join('');
+
+    document.getElementById('soilInfo').style.display = 'block';
+    document.getElementById('soilText').textContent = info.soil;
+    document.getElementById('rainfallInfo').style.display = 'block';
+    document.getElementById('rainfallText').textContent = info.rainfall;
+
+    // Weather
+    const w = WEATHER_DATA.default;
+    document.getElementById('weatherLocation').textContent = state + ', India';
+    document.getElementById('weatherTemp').textContent = w.temp + '°C';
+    document.getElementById('weatherCond').textContent = w.condition;
+    document.getElementById('weatherHum').textContent = w.humidity + '%';
+    document.getElementById('weatherWind').textContent = w.wind + ' km/h';
+    document.getElementById('weatherRain').textContent = w.rainfall_chance + '%';
+    document.getElementById('weatherIcon').textContent = w.icon;
+
+    // Crops
+    const cropKeys = STATE_CROPS[state] || STATE_CROPS['default'];
+    const cropSection = document.getElementById('cropSection');
+    cropSection.style.display = 'block';
+    document.getElementById('cropStateLabel').textContent = state;
+    const grid = document.getElementById('cropGrid');
+    grid.innerHTML = cropKeys.map(key => {
+      const c = CROPS[key];
+      if (!c) return '';
+      return `<a href="crop-recommendation.html" class="crop-card" style="text-decoration:none;">
+        <div class="crop-emoji">${c.emoji}</div>
+        <div class="crop-name">${c.name}</div>
+        <div class="crop-info">Yield: ${c.yield_range[0]}-${c.yield_range[1]} T/acre</div>
+        <div class="crop-info">${c.duration_weeks} weeks</div>
+        <span class="badge badge-green" style="margin-top:8px;">Best for ${state.split(' ')[0]}</span>
+      </a>`;
+    }).join('');
+  }
+</script>
+</body>
+</html>

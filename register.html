@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Register as a farmer on Crop Care. Create your profile with state, district, language and more."/>
+  <title>Crop Care – Register | Create Farmer Profile</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="particles" id="particles"></div>
+
+<div class="auth-page" style="padding:40px 20px;">
+  <div style="max-width:640px;width:100%;margin:0 auto;">
+    <div class="glass-strong" style="border-radius:var(--radius-lg);overflow:hidden;">
+      <!-- Header -->
+      <div style="background:linear-gradient(135deg,#0d2e17,#0a1f10);padding:32px 40px;position:relative;overflow:hidden;">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 40%,rgba(34,197,94,.15) 0%,transparent 70%);pointer-events:none;"></div>
+        <a href="index.html" style="color:var(--clr-text3);font-size:0.85rem;display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;">← Back to Login</a>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+          <span style="font-size:2.5rem;">🌾</span>
+          <div>
+            <h1 style="font-size:1.6rem;font-weight:900;color:var(--clr-primary);" data-i18n="reg_title">Create Farmer Profile</h1>
+            <p style="color:var(--clr-text3);font-size:0.875rem;" data-i18n="reg_sub">Tell us about yourself</p>
+          </div>
+        </div>
+        <!-- Progress Steps -->
+        <div style="display:flex;align-items:center;gap:8px;margin-top:16px;">
+          <div class="step-dot active" id="step1dot" style="width:32px;height:32px;border-radius:50%;background:var(--clr-primary);display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;">1</div>
+          <div style="flex:1;height:2px;background:rgba(255,255,255,.1);" id="line12"></div>
+          <div class="step-dot" id="step2dot" style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;color:var(--clr-text3);">2</div>
+          <div style="flex:1;height:2px;background:rgba(255,255,255,.1);" id="line23"></div>
+          <div class="step-dot" id="step3dot" style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;color:var(--clr-text3);">3</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;">
+          <span style="font-size:0.72rem;color:var(--clr-text3);">Personal Info</span>
+          <span style="font-size:0.72rem;color:var(--clr-text3);">Location</span>
+          <span style="font-size:0.72rem;color:var(--clr-text3);">Preferences</span>
+        </div>
+      </div>
+
+      <!-- Form Body -->
+      <div style="padding:32px 40px;" id="regFormBody">
+        <!-- Step 1: Personal Info -->
+        <div id="stepPanel1">
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_name">Full Name</label>
+            <div class="input-group">
+              <span class="input-icon">👤</span>
+              <input type="text" id="regName" class="form-control" placeholder="Enter your full name"/>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_age">Age</label>
+              <input type="number" id="regAge" class="form-control" placeholder="Your age" min="16" max="99"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_gender">Gender</label>
+              <select id="regGender" class="form-control">
+                <option value="">-- Select --</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer_not">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <div class="input-group">
+              <span class="input-icon">📱</span>
+              <input type="tel" id="regMobile" class="form-control" placeholder="10-digit mobile" maxlength="10"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address (Optional)</label>
+            <div class="input-group">
+              <span class="input-icon">📧</span>
+              <input type="email" id="regEmail" class="form-control" placeholder="your@email.com"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-group">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="regPassword" class="form-control" placeholder="Create a password (min 6 chars)"/>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" onclick="goStep(2)">
+            Next → Location Details
+          </button>
+        </div>
+
+        <!-- Step 2: Location -->
+        <div id="stepPanel2" class="hidden">
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_state">State</label>
+            <div class="input-group">
+              <span class="input-icon">🗺️</span>
+              <select id="regState" class="form-control" onchange="onStateChange()">
+                <option value="">-- Select State --</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_district">District</label>
+            <div class="input-group">
+              <span class="input-icon">📍</span>
+              <select id="regDistrict" class="form-control">
+                <option value="">-- Select State first --</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_village">Village / Town</label>
+            <div class="input-group">
+              <span class="input-icon">🏡</span>
+              <input type="text" id="regVillage" class="form-control" placeholder="Village or town name"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Land Holding (Acres)</label>
+            <div class="input-group">
+              <span class="input-icon">🌾</span>
+              <input type="number" id="regLand" class="form-control" placeholder="Total land in acres" min="0" step="0.5"/>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;">
+            <button class="btn btn-secondary flex-1" onclick="goStep(1)">← Back</button>
+            <button class="btn btn-primary flex-1" onclick="goStep(3)">Next → Preferences</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Preferences -->
+        <div id="stepPanel3" class="hidden">
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_language">Preferred Language</label>
+            <div class="input-group">
+              <span class="input-icon">🗣️</span>
+              <select id="regLang" class="form-control"></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Primary Crops Grown</label>
+            <div id="cropTagsContainer" style="display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--clr-surface);border:1.5px solid var(--clr-border);border-radius:var(--radius-sm);">
+              <!-- Generated by JS -->
+            </div>
+            <small style="color:var(--clr-text3);font-size:0.78rem;">Click to select your crops</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notification Preference</label>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.875rem;cursor:pointer;">
+                <input type="checkbox" id="notifWeather" checked style="accent-color:var(--clr-primary);"/>
+                🌤️ Weather alerts
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.875rem;cursor:pointer;">
+                <input type="checkbox" id="notifMarket" checked style="accent-color:var(--clr-primary);"/>
+                📈 Market price updates
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.875rem;cursor:pointer;">
+                <input type="checkbox" id="notifScheme" checked style="accent-color:var(--clr-primary);"/>
+                📋 Government scheme alerts
+              </label>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;">
+            <button class="btn btn-secondary flex-1" onclick="goStep(2)">← Back</button>
+            <button class="btn btn-primary flex-1" onclick="submitRegistration()">
+              🌾 Create Profile
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align:center;margin-top:16px;font-size:0.85rem;color:var(--clr-text3);">
+      Already have an account? <a href="index.html" style="color:var(--clr-primary);">Sign in here</a>
+    </p>
+  </div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initParticles(10);
+    i18n.init();
+
+    // State dropdown
+    buildStateDropdown(document.getElementById('regState'), '-- Select State --');
+
+    // Language selector
+    i18n.buildSelect(document.getElementById('regLang'), i18n.currentLang);
+
+    // Crop tags
+    const tagContainer = document.getElementById('cropTagsContainer');
+    const selectedCrops = new Set();
+    Object.entries(CROPS).forEach(([id, crop]) => {
+      const tag = document.createElement('button');
+      tag.type = 'button';
+      tag.style.cssText = `background:var(--clr-surface2);border:1.5px solid var(--clr-border);color:var(--clr-text3);border-radius:99px;padding:4px 12px;font-size:0.8rem;cursor:pointer;transition:all 0.2s;`;
+      tag.textContent = crop.emoji + ' ' + crop.name;
+      tag.onclick = () => {
+        if (selectedCrops.has(id)) {
+          selectedCrops.delete(id);
+          tag.style.background = 'var(--clr-surface2)';
+          tag.style.borderColor = 'var(--clr-border)';
+          tag.style.color = 'var(--clr-text3)';
+        } else {
+          selectedCrops.add(id);
+          tag.style.background = 'var(--clr-primary-glow)';
+          tag.style.borderColor = 'var(--clr-primary)';
+          tag.style.color = 'var(--clr-primary)';
+        }
+      };
+      tagContainer.appendChild(tag);
+    });
+  });
+
+  function onStateChange() {
+    const state = document.getElementById('regState').value;
+    buildDistrictDropdown(document.getElementById('regDistrict'), state, '-- Select District --');
+  }
+
+  let currentStep = 1;
+  function goStep(step) {
+    // Validate current step
+    if (step > currentStep) {
+      if (!validateStep(currentStep)) return;
+    }
+    currentStep = step;
+
+    [1,2,3].forEach(i => {
+      document.getElementById(`stepPanel${i}`).classList.add('hidden');
+      const dot = document.getElementById(`step${i}dot`);
+      dot.style.background = i === step ? 'var(--clr-primary)' : i < step ? 'var(--clr-primary-dim)' : 'rgba(255,255,255,.1)';
+      dot.style.color = i <= step ? '#fff' : 'var(--clr-text3)';
+    });
+    document.getElementById(`stepPanel${step}`).classList.remove('hidden');
+
+    // Update lines
+    ['12','23'].forEach((pair, idx) => {
+      const line = document.getElementById(`line${pair}`);
+      if (line) line.style.background = step > idx + 1 ? 'var(--clr-primary)' : 'rgba(255,255,255,.1)';
+    });
+  }
+
+  function validateStep(step) {
+    if (step === 1) {
+      const name = document.getElementById('regName').value.trim();
+      const mobile = document.getElementById('regMobile').value.trim();
+      const pwd = document.getElementById('regPassword').value;
+      if (!name) { Toast.error('Please enter your name'); return false; }
+      if (!Validator.mobile(mobile)) { Toast.error(i18n.t('err_invalid_mobile')); return false; }
+      if (!pwd || pwd.length < 6) { Toast.error('Password must be at least 6 characters'); return false; }
+    }
+    if (step === 2) {
+      if (!document.getElementById('regState').value) { Toast.error('Please select your state'); return false; }
+    }
+    return true;
+  }
+
+  async function submitRegistration() {
+    if (!validateStep(3)) return;
+    showLoading('Creating your profile...');
+    await simulateDelay(1500);
+    hideLoading();
+
+    const user = {
+      name: document.getElementById('regName').value,
+      age: document.getElementById('regAge').value,
+      gender: document.getElementById('regGender').value,
+      mobile: document.getElementById('regMobile').value,
+      email: document.getElementById('regEmail').value,
+      state: document.getElementById('regState').value,
+      district: document.getElementById('regDistrict').value,
+      village: document.getElementById('regVillage').value,
+      language: document.getElementById('regLang').value,
+      landAcres: document.getElementById('regLand').value,
+      loginType: 'register',
+    };
+
+    Session.set({ user });
+    i18n.setLanguage(user.language || 'en');
+    Toast.success('Profile created successfully! Welcome to Crop Care 🌾');
+    setTimeout(() => window.location.href = 'dashboard.html', 900);
+  }
+</script>
+</body>
+</html>

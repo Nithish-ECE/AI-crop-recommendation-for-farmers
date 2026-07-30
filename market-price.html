@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – Live market prices for agricultural commodities from mandis across India."/>
+  <title>Crop Care – Market Price</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<header class="navbar" id="mainNavbar"></header>
+<div class="layout">
+  <aside class="sidebar" id="mainSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="market_title">📈 Market Price</h1>
+      <p class="page-subtitle" data-i18n="market_sub">Live agricultural commodity prices from mandis across India</p>
+    </div>
+
+    <!-- Last Updated -->
+    <div class="alert alert-info mb-4">
+      🕐 <span data-i18n="lbl_last_updated">Last updated</span>: <strong id="lastUpdated"></strong> &nbsp;|&nbsp;
+      Prices are indicative. Verify at local mandi before trading.
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-6">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" data-i18n="lbl_state">State</label>
+          <select id="marketState" class="form-control" onchange="onMarketStateChange()">
+            <option value="">-- Select State --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="lbl_market">Market / Mandi</label>
+          <select id="marketMandi" class="form-control" onchange="loadMarketPrices()">
+            <option value="">-- Select Mandi --</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="lbl_crop">Filter Crop</label>
+        <input type="text" id="marketCropFilter" class="form-control" placeholder="Search crop name..." oninput="filterPriceTable()"/>
+      </div>
+    </div>
+
+    <!-- Price Cards -->
+    <div id="priceStats" class="grid-4 mb-6 hidden">
+      <div class="stat-card" style="border-color:rgba(34,197,94,.3);">
+        <div class="stat-label" data-i18n="lbl_current_price">Current Price</div>
+        <div class="stat-value" id="priceCurrent">₹—</div>
+        <div class="stat-label" id="priceUnit">per quintal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="lbl_min_price">Min Price</div>
+        <div class="stat-value" style="font-size:1.4rem;" id="priceMin">₹—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="lbl_max_price">Max Price</div>
+        <div class="stat-value" style="font-size:1.4rem;" id="priceMax">₹—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="lbl_avg_price">Avg Price</div>
+        <div class="stat-value" style="font-size:1.4rem;" id="priceAvg">₹—</div>
+      </div>
+    </div>
+
+    <!-- Price Table -->
+    <div class="card mb-6" id="priceTableCard" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">💰 Commodity Prices – <span id="tableTitle"></span></span>
+        <span style="font-size:0.8rem;color:var(--clr-text3);">Click a row for weekly chart</span>
+      </div>
+      <div class="table-wrap">
+        <table id="priceTable">
+          <thead>
+            <tr>
+              <th>Commodity</th>
+              <th data-i18n="lbl_current_price">Current</th>
+              <th data-i18n="lbl_min_price">Min</th>
+              <th data-i18n="lbl_max_price">Max</th>
+              <th data-i18n="lbl_avg_price">Average</th>
+              <th>Unit</th>
+              <th data-i18n="lbl_trend">Trend</th>
+            </tr>
+          </thead>
+          <tbody id="priceTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Weekly Chart -->
+    <div class="card" id="weeklyChartCard" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">📊 <span data-i18n="lbl_weekly_graph">Weekly Price Trend</span> – <span id="chartCropName">Crop</span></span>
+        <span class="badge badge-green" id="chartTrendBadge">↑ Rising</span>
+      </div>
+      <canvas id="weeklyChart" width="700" height="220"></canvas>
+      <p style="text-align:center;font-size:0.78rem;color:var(--clr-text3);margin-top:8px;">Past 7 days (Monday to Sunday)</p>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  let currentMandiPrices = {};
+
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('market');
+    buildSidebar('market');
+
+    // Last updated
+    const now = new Date();
+    document.getElementById('lastUpdated').textContent = now.toLocaleString('en-IN', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata'
+    });
+
+    buildStateDropdown(document.getElementById('marketState'), '-- Select State --');
+
+    // Pre-select from saved state
+    const savedState = localStorage.getItem('cc_state');
+    if (savedState && MARKET_PRICES[savedState]) {
+      document.getElementById('marketState').value = savedState;
+      onMarketStateChange();
+    }
+  });
+
+  function onMarketStateChange() {
+    const state = document.getElementById('marketState').value;
+    const mandiSel = document.getElementById('marketMandi');
+    mandiSel.innerHTML = '<option value="">-- Select Mandi --</option>';
+    if (!state || !MARKET_PRICES[state]) return;
+    Object.keys(MARKET_PRICES[state]).forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m; opt.textContent = m;
+      mandiSel.appendChild(opt);
+    });
+    // Auto-select first
+    if (mandiSel.options.length > 1) {
+      mandiSel.selectedIndex = 1;
+      loadMarketPrices();
+    }
+  }
+
+  function loadMarketPrices() {
+    const state = document.getElementById('marketState').value;
+    const mandi = document.getElementById('marketMandi').value;
+    if (!state || !mandi) return;
+
+    currentMandiPrices = MARKET_PRICES[state]?.[mandi] || {};
+    document.getElementById('tableTitle').textContent = mandi + ', ' + state;
+    document.getElementById('priceTableCard').style.display = 'block';
+
+    const tbody = document.getElementById('priceTableBody');
+    tbody.innerHTML = Object.entries(currentMandiPrices).map(([crop, p]) => {
+      const trendIcon = p.trend==='up' ? '📈' : p.trend==='down' ? '📉' : '➡️';
+      const trendClass = p.trend==='up' ? 'price-up' : p.trend==='down' ? 'price-down' : 'price-stable';
+      return `
+        <tr style="cursor:pointer;" onclick="showWeeklyChart('${crop}', '${p.unit}')">
+          <td><strong>${getCropEmoji(crop)} ${crop}</strong></td>
+          <td class="${trendClass}">₹${fmtNum(p.current)}</td>
+          <td>₹${fmtNum(p.min)}</td>
+          <td>₹${fmtNum(p.max)}</td>
+          <td>₹${fmtNum(p.avg)}</td>
+          <td><span class="badge badge-blue" style="font-size:0.72rem;">${p.unit}</span></td>
+          <td class="${trendClass}">${trendIcon} ${p.trend.charAt(0).toUpperCase()+p.trend.slice(1)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    // Show first crop stats
+    const firstCrop = Object.entries(currentMandiPrices)[0];
+    if (firstCrop) {
+      const [name, p] = firstCrop;
+      document.getElementById('priceStats').classList.remove('hidden');
+      document.getElementById('priceCurrent').textContent = '₹' + fmtNum(p.current);
+      document.getElementById('priceUnit').textContent = p.unit;
+      document.getElementById('priceMin').textContent = '₹' + fmtNum(p.min);
+      document.getElementById('priceMax').textContent = '₹' + fmtNum(p.max);
+      document.getElementById('priceAvg').textContent = '₹' + fmtNum(p.avg);
+      showWeeklyChart(name, p.unit);
+    }
+  }
+
+  function filterPriceTable() {
+    const query = document.getElementById('marketCropFilter').value.toLowerCase();
+    document.querySelectorAll('#priceTableBody tr').forEach(row => {
+      const cropName = row.querySelector('td strong')?.textContent?.toLowerCase() || '';
+      row.style.display = cropName.includes(query) ? '' : 'none';
+    });
+  }
+
+  function showWeeklyChart(crop, unit) {
+    const history = PRICE_HISTORY[crop] || [100,105,108,110,112,115,116];
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const p = currentMandiPrices[crop];
+
+    document.getElementById('weeklyChartCard').style.display = 'block';
+    document.getElementById('chartCropName').textContent = crop;
+
+    const first = history[0], last = history[history.length-1];
+    const trend = last > first ? '↑ Rising' : last < first ? '↓ Falling' : '→ Stable';
+    const badge = document.getElementById('chartTrendBadge');
+    badge.textContent = trend;
+    badge.className = 'badge ' + (last>first?'badge-green':last<first?'badge-red':'badge-yellow');
+
+    if (p) {
+      document.getElementById('priceCurrent').textContent = '₹' + fmtNum(p.current);
+      document.getElementById('priceUnit').textContent = p.unit;
+      document.getElementById('priceMin').textContent = '₹' + fmtNum(p.min);
+      document.getElementById('priceMax').textContent = '₹' + fmtNum(p.max);
+      document.getElementById('priceAvg').textContent = '₹' + fmtNum(p.avg);
+    }
+
+    setTimeout(() => drawLineChart('weeklyChart', days, history,
+      last>first?'#22c55e':last<first?'#ef4444':'#f59e0b'), 50);
+  }
+
+  function getCropEmoji(name) {
+    const map = { Paddy:'🌾',Wheat:'🌾',Tomato:'🍅',Onion:'🧅',Cotton:'🌿',Soybean:'🫘',
+      Maize:'🌽',Potato:'🥔',Chilli:'🌶️',Banana:'🍌',Coconut:'🥥',Groundnut:'🥜',
+      Turmeric:'🌿',Mustard:'🌼',Grapes:'🍇' };
+    return map[name] || '🌾';
+  }
+</script>
+</body>
+</html>

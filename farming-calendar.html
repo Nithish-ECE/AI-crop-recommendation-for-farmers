@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – Complete farming calendar with week-by-week crop cultivation timeline, irrigation, fertilizer, and harvest schedule."/>
+  <title>Crop Care – Farming Calendar</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<header class="navbar" id="mainNavbar"></header>
+<div class="layout">
+  <aside class="sidebar" id="mainSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="cal_title">📅 Farming Calendar</h1>
+      <p class="page-subtitle" data-i18n="cal_sub">Complete week-by-week crop cultivation timeline</p>
+    </div>
+
+    <!-- Crop + State Selection -->
+    <div class="card mb-6">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" data-i18n="lbl_crop">Select Crop</label>
+          <select id="calCrop" class="form-control" onchange="loadCalendar()">
+            <option value="">-- Select Crop --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="lbl_state">State (for local seasons)</label>
+          <select id="calState" class="form-control" onchange="updateLocalSeason()">
+            <option value="">-- Select State --</option>
+          </select>
+        </div>
+      </div>
+      <!-- Season Display -->
+      <div id="localSeasonDisplay" style="display:none;">
+        <label class="form-label">🌿 Local Season Name</label>
+        <div id="localSeasonBadges" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Calendar -->
+    <div id="calendarContent" class="hidden">
+      <!-- Progress Header -->
+      <div class="card mb-6" style="background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(6,182,212,.04));border-color:rgba(34,197,94,.2);">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+          <span id="calCropEmoji" style="font-size:3rem;">🌾</span>
+          <div>
+            <h2 id="calCropTitle" style="font-size:1.3rem;font-weight:800;"></h2>
+            <p id="calCropMeta" style="color:var(--clr-text3);font-size:0.85rem;"></p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-green">⏱️ <span id="calDuration"></span></span>
+          <span class="badge badge-blue">💧 <span id="calWater"></span></span>
+          <span class="badge badge-yellow">🌱 <span id="calSeed"></span></span>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div id="calFilterTabs">
+        <div class="tabs mb-6" id="calTabBar">
+          <button class="tab-btn active" data-tab="all">📋 All Tasks</button>
+          <button class="tab-btn" data-tab="irr">💧 Irrigation</button>
+          <button class="tab-btn" data-tab="fert">🧪 Fertilizer</button>
+          <button class="tab-btn" data-tab="pest">🐛 Pest Control</button>
+        </div>
+        <div id="panelAll" class="tab-panel active">
+          <div class="timeline" id="calTimeline"></div>
+        </div>
+        <div id="panelIrr" class="tab-panel">
+          <div id="irrSchedule"></div>
+        </div>
+        <div id="panelFert" class="tab-panel">
+          <div id="fertSchedule"></div>
+        </div>
+        <div id="panelPest" class="tab-panel">
+          <div id="pestSchedule"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="calEmpty" class="text-center" style="padding:48px;color:var(--clr-text3);">
+      <div style="font-size:4rem;margin-bottom:16px;">📅</div>
+      <p style="font-size:1rem;">Select a crop above to view the farming calendar</p>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('calendar');
+    buildSidebar('calendar');
+    initTabs('calFilterTabs');
+
+    // Populate crops
+    const cropSel = document.getElementById('calCrop');
+    Object.entries(CROP_CALENDARS).forEach(([id, _]) => {
+      const crop = CROPS[id];
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = (crop?.emoji || '🌿') + ' ' + (crop?.name || id);
+      cropSel.appendChild(opt);
+    });
+    // Also add crops without custom calendar
+    Object.entries(CROPS).forEach(([id, c]) => {
+      if (!CROP_CALENDARS[id]) {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = c.emoji + ' ' + c.name;
+        cropSel.appendChild(opt);
+      }
+    });
+
+    buildStateDropdown(document.getElementById('calState'), '-- Select State --');
+
+    // Auto-load if state saved
+    const saved = localStorage.getItem('cc_state');
+    if (saved) document.getElementById('calState').value = saved;
+  });
+
+  function updateLocalSeason() {
+    const state = document.getElementById('calState').value;
+    const info = STATE_INFO[state] || STATE_INFO['default'];
+    const div = document.getElementById('localSeasonDisplay');
+    const badges = document.getElementById('localSeasonBadges');
+    if (state) {
+      div.style.display = 'block';
+      badges.innerHTML = info.season.split(',').map(s =>
+        `<span class="badge badge-green">🌿 ${s.trim()}</span>`
+      ).join('');
+    } else {
+      div.style.display = 'none';
+    }
+  }
+
+  function loadCalendar() {
+    const cropId = document.getElementById('calCrop').value;
+    if (!cropId) { document.getElementById('calendarContent').classList.add('hidden'); document.getElementById('calEmpty').style.display='block'; return; }
+
+    const crop = CROPS[cropId];
+    let tasks = CROP_CALENDARS[cropId];
+
+    // Generate generic calendar if not in DB
+    if (!tasks && crop) {
+      tasks = generateGenericCalendar(crop, cropId);
+    }
+    if (!tasks) { Toast.error('No calendar data for selected crop'); return; }
+
+    document.getElementById('calEmpty').style.display = 'none';
+    document.getElementById('calendarContent').classList.remove('hidden');
+
+    document.getElementById('calCropEmoji').textContent = crop?.emoji || '🌿';
+    document.getElementById('calCropTitle').textContent = (crop?.name || cropId) + ' – Cultivation Calendar';
+    document.getElementById('calCropMeta').textContent = 'Complete season guide with weekly activities';
+    document.getElementById('calDuration').textContent = (crop?.duration_weeks || 16) + ' weeks';
+    document.getElementById('calWater').textContent = (crop?.water || 500) + ' mm water';
+    document.getElementById('calSeed').textContent = (crop?.seed_kg_acre || 20) + ' kg seed/acre';
+
+    // Render timeline
+    document.getElementById('calTimeline').innerHTML = tasks.map((t, i) => `
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:${getTaskColor(t.task)};"></div>
+        <div class="timeline-week" data-i18n="lbl_week">${i18n.t('lbl_week')} ${t.week} – ${getTaskCategory(t.task)}</div>
+        <div class="timeline-task">
+          <span style="font-size:1.3rem;">${t.icon}</span>
+          <strong>${t.task}</strong>
+        </div>
+        <div class="timeline-desc" style="margin-top:8px;padding:12px;background:var(--clr-surface2);border-radius:8px;font-size:0.85rem;">
+          ${t.desc}
+        </div>
+      </div>
+    `).join('');
+
+    // Irrigation schedule
+    const irrTasks = tasks.filter(t => t.task.includes('Irrigation') || t.task.includes('Transplant') || t.task.includes('Sowing'));
+    document.getElementById('irrSchedule').innerHTML = buildScheduleCards(irrTasks, '💧', 'blue');
+
+    // Fertilizer schedule
+    const fertTasks = tasks.filter(t => t.task.includes('Fertilizer') || t.task.includes('Urea') || t.task.includes('Basal') || t.task.includes('Nursery'));
+    document.getElementById('fertSchedule').innerHTML = buildScheduleCards(fertTasks, '🧪', 'yellow');
+
+    // Pest schedule
+    const pestTasks = tasks.filter(t => t.task.includes('Pest') || t.task.includes('Weeding') || t.task.includes('Harvest'));
+    document.getElementById('pestSchedule').innerHTML = buildScheduleCards(pestTasks, '🐛', 'red');
+  }
+
+  function generateGenericCalendar(crop, id) {
+    const w = crop.duration_weeks;
+    return [
+      { week: 1, task: 'Land Preparation', icon: '🚜', desc: 'Deep plough, add FYM 4-5 T/acre, level the field.' },
+      { week: 2, task: 'Seed Selection & Treatment', icon: '🌱', desc: 'Select certified seeds. Treat with fungicide.' },
+      { week: 3, task: 'Sowing', icon: crop.emoji, desc: `Sow ${crop.seed_kg_acre} kg/acre at recommended spacing.` },
+      { week: 4, task: 'Basal Fertilizer', icon: '🧪', desc: 'Apply DAP + MOP + FYM at planting.' },
+      { week: 5, task: 'First Irrigation', icon: '💧', desc: 'First irrigation after germination. Avoid water-logging.' },
+      { week: 6, task: 'First Weeding', icon: '🌿', desc: 'Manual or herbicide-based weeding.' },
+      { week: Math.round(w*0.35), task: 'First Fertilizer Split', icon: '🧪', desc: 'Apply Urea at active vegetative growth stage.' },
+      { week: Math.round(w*0.5), task: 'Pest Monitoring', icon: '🐛', desc: 'Install sticky traps. Monitor and apply as needed.' },
+      { week: Math.round(w*0.6), task: 'Second Fertilizer Split', icon: '🧪', desc: 'Apply Urea + micronutrients at flowering/fruiting stage.' },
+      { week: Math.round(w*0.7), task: 'Flowering/Fruiting', icon: '🌸', desc: 'Critical period. Maintain soil moisture. Avoid stress.' },
+      { week: Math.round(w*0.85), task: 'Pest Control', icon: '🌿', desc: 'Apply pesticides if infestation observed. Follow label.' },
+      { week: Math.round(w*0.95), task: 'Pre-Harvest', icon: '✂️', desc: 'Stop irrigation. Monitor maturity.' },
+      { week: w, task: 'Harvest', icon: '🎉', desc: `Harvest at optimum maturity. Expected: ${crop.yield_range[0]}-${crop.yield_range[1]} T/acre.` },
+    ];
+  }
+
+  function buildScheduleCards(tasks, icon, color) {
+    if (!tasks.length) return '<div class="alert alert-info">No specific schedule for this category.</div>';
+    return `<div class="timeline">${tasks.map(t => `
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:var(--clr-${color==='blue'?'accent':color==='yellow'?'secondary':'danger'});"></div>
+        <div class="timeline-week">Week ${t.week}</div>
+        <div class="timeline-task">${icon} <strong>${t.task}</strong></div>
+        <div class="timeline-desc" style="margin-top:8px;padding:10px;background:var(--clr-surface2);border-radius:8px;font-size:0.85rem;">${t.desc}</div>
+      </div>
+    `).join('')}</div>`;
+  }
+
+  function getTaskColor(task) {
+    if (task.includes('Irrigation') || task.includes('Water')) return 'var(--clr-accent)';
+    if (task.includes('Fertilizer') || task.includes('Urea') || task.includes('Basal')) return 'var(--clr-secondary)';
+    if (task.includes('Pest') || task.includes('Weed')) return '#8b5cf6';
+    if (task.includes('Harvest')) return '#f97316';
+    return 'var(--clr-primary)';
+  }
+
+  function getTaskCategory(task) {
+    if (task.includes('Irrigation')) return i18n.t('lbl_irrigation');
+    if (task.includes('Fertilizer') || task.includes('Urea') || task.includes('Basal')) return i18n.t('lbl_fertilizer_app');
+    if (task.includes('Pest')) return i18n.t('lbl_pest_control');
+    if (task.includes('Harvest')) return i18n.t('lbl_harvest');
+    if (task.includes('Sowing')) return i18n.t('lbl_sowing');
+    return 'General';
+  }
+</script>
+</body>
+</html>

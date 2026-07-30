@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – Get AI-powered crop recommendations based on your state, district, soil type and season."/>
+  <title>Crop Care – Crop Recommendation</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<header class="navbar" id="mainNavbar"></header>
+<div class="layout">
+  <aside class="sidebar" id="mainSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="crop_title">🌾 Crop Recommendation</h1>
+      <p class="page-subtitle" data-i18n="crop_sub">Find the best crop for your land based on location, soil & season</p>
+    </div>
+
+    <!-- Interactive Tabs System -->
+    <div id="cropTabsContainer">
+      <div class="tabs mb-6" style="margin-bottom: 24px;">
+        <button class="tab-btn active" data-tab="ai-rec" data-i18n="tab_ai_rec">AI Recommendation</button>
+        <button class="tab-btn" data-tab="directory" data-i18n="tab_crop_directory">Crop Directory & Varieties</button>
+      </div>
+
+      <!-- Tab 1 Panel: AI Recommendation -->
+      <div data-panel="ai-rec" class="tab-panel active">
+        <!-- Selection Form -->
+        <div class="card mb-6">
+          <div class="card-header">
+            <span class="card-title">🔍 Enter Your Land Details</span>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_state">State</label>
+              <select id="cropState" class="form-control" onchange="onCropStateChange()">
+                <option value="">-- Select State --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_district">District</label>
+              <select id="cropDistrict" class="form-control">
+                <option value="">-- Select District --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_soil">Soil Type</label>
+              <select id="cropSoil" class="form-control">
+                <option value="">-- Select Soil Type --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_season">Season</label>
+              <select id="cropSeason" class="form-control">
+                <option value="">-- Select Season --</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Land Area (Acres)</label>
+            <div class="input-group">
+              <span class="input-icon">🌾</span>
+              <input type="number" id="cropAcres" class="form-control" placeholder="Enter land size in acres" min="0.5" step="0.5" value="1"/>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-lg" onclick="getCropRecommendation()" id="btnGetCrop">
+            🌾 Get Crop Recommendation
+          </button>
+        </div>
+
+        <!-- Results -->
+        <div id="cropResults" class="hidden">
+          <div class="card mb-6" style="border-color:rgba(34,197,94,.3);background:linear-gradient(135deg,rgba(34,197,94,.05),rgba(6,182,212,.03));">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+              <div style="font-size:3rem;" id="mainCropEmoji">🌾</div>
+              <div>
+                <span class="badge badge-green mb-1">⭐ Top Recommendation</span>
+                <h2 style="font-size:1.5rem;font-weight:800;" id="mainCropName">Paddy</h2>
+                <p style="color:var(--clr-text3);font-size:0.875rem;" id="mainCropDesc">Best suited for your soil and season</p>
+              </div>
+            </div>
+            <div class="grid-4" id="mainCropStats"></div>
+            
+            <!-- Varieties sub-block inside recommendation -->
+            <div id="mainCropVarietiesBlock" style="margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06);">
+              <h4 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;color:var(--clr-primary);" data-i18n="lbl_varieties">Popular Varieties</h4>
+              <p id="mainCropVarieties" style="font-size:0.85rem;color:var(--clr-text2);line-height:1.5;"></p>
+            </div>
+          </div>
+
+          <!-- Alt Crops -->
+          <div class="card mb-6">
+            <div class="card-header">
+              <span class="card-title">🌿 <span data-i18n="lbl_alt_crops">Alternative Crops</span></span>
+            </div>
+            <div class="grid-auto" id="altCropGrid"></div>
+          </div>
+
+          <!-- Yield Comparison -->
+          <div class="card mb-6">
+            <div class="card-header">
+              <span class="card-title">📊 Yield Prediction</span>
+            </div>
+            <div class="grid-2">
+              <div>
+                <canvas id="yieldChart" width="400" height="220"></canvas>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:16px;justify-content:center;">
+                <div class="stat-card" style="border-color:rgba(245,158,11,.3);">
+                  <div class="stat-label">📊 <span data-i18n="lbl_current_yield">Current Yield (avg)</span></div>
+                  <div class="stat-value" style="color:var(--clr-secondary);" id="currentYield">4.2 Tons/Acre</div>
+                </div>
+                <div class="stat-card" style="border-color:rgba(34,197,94,.3);">
+                  <div class="stat-label">🎯 <span data-i18n="lbl_recommended">Recommended Practice</span></div>
+                  <div class="stat-value" id="recYield">6.1 Tons/Acre</div>
+                </div>
+                <div class="stat-card" style="border-color:rgba(6,182,212,.3);">
+                  <div class="stat-label">📈 <span data-i18n="lbl_increase">Potential Increase</span></div>
+                  <div class="stat-value" style="color:var(--clr-accent);" id="yieldIncrease">+45%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2 Panel: Crop Directory & Varieties -->
+      <div data-panel="directory" class="tab-panel">
+        <!-- Search and Filters -->
+        <div class="card mb-6" style="padding: 20px;">
+          <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 250px;">
+              <label class="form-label" data-i18n="search_crops">Search crops or varieties...</label>
+              <div class="input-group">
+                <span class="input-icon">🔍</span>
+                <input type="text" id="directorySearch" class="form-control" data-i18n-ph="search_crops" placeholder="Search crops..." oninput="filterDirectory()"/>
+              </div>
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+              <label class="form-label" data-i18n="lbl_language">Filter Type</label>
+              <select id="directoryFilter" class="form-control" onchange="filterDirectory()">
+                <option value="all" data-i18n="filter_all_crops">All Crops</option>
+                <option value="youth" data-i18n="filter_youth">Youth Recommended Only</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Directory Grid -->
+        <div class="grid-2" id="directoryGrid" style="gap: 20px; display: grid;"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('crop');
+    buildSidebar('crop');
+    
+    // Initialize tab system
+    initTabs('cropTabsContainer');
+
+    buildStateDropdown(document.getElementById('cropState'));
+
+    // Soil types
+    const soilSel = document.getElementById('cropSoil');
+    SOIL_TYPES.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.emoji + ' ' + s.label;
+      soilSel.appendChild(opt);
+    });
+
+    // Seasons
+    const seasonSel = document.getElementById('cropSeason');
+    SEASONS.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.emoji + ' ' + s.label;
+      seasonSel.appendChild(opt);
+    });
+
+    // Restore state
+    const saved = localStorage.getItem('cc_state');
+    if (saved) {
+      document.getElementById('cropState').value = saved;
+      onCropStateChange();
+    }
+
+    // Render Crop Directory tab content
+    renderDirectory();
+
+    // Listen to lang changes to re-render dynamic content
+    document.addEventListener('langChange', () => {
+      renderDirectory();
+      // Re-apply translations on statically loaded labels
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = i18n.t(el.getAttribute('data-i18n'));
+      });
+      // Re-run the recommendation if results are visible
+      if (!document.getElementById('cropResults').classList.contains('hidden')) {
+        updateRecommendationLabelsOnly();
+      }
+    });
+  });
+
+  function onCropStateChange() {
+    const state = document.getElementById('cropState').value;
+    buildDistrictDropdown(document.getElementById('cropDistrict'), state);
+  }
+
+  async function getCropRecommendation() {
+    const state = document.getElementById('cropState').value;
+    const soil = document.getElementById('cropSoil').value;
+    const season = document.getElementById('cropSeason').value;
+    const acres = parseFloat(document.getElementById('cropAcres').value) || 1;
+
+    if (!state) { Toast.error('Please select a state'); return; }
+
+    showLoading('Analyzing your land...');
+    await simulateDelay(1400);
+    hideLoading();
+
+    // Get matching crops for state
+    const stateCropKeys = STATE_CROPS[state] || STATE_CROPS['default'];
+    let matchedKeys = stateCropKeys.filter(key => {
+      const c = CROPS[key];
+      if (!c) return false;
+      const soilMatch = !soil || c.soil.includes(soil);
+      const seasonMatch = !season || c.season.includes(season);
+      return soilMatch && seasonMatch;
+    });
+
+    if (matchedKeys.length === 0) matchedKeys = stateCropKeys.slice(0, 5);
+    const topKey = matchedKeys[0];
+    const topCrop = CROPS[topKey];
+    if (!topCrop) { Toast.error('No crops found for selection'); return; }
+
+    // Save variables in local attributes to easily re-render on language change
+    window.currentRecTopCrop = topCrop;
+    window.currentRecAcres = acres;
+    window.currentRecState = state;
+    window.currentRecSoil = soil;
+    window.currentRecSeason = season;
+
+    const avgYield = ((topCrop.yield_range[0] + topCrop.yield_range[1]) / 2).toFixed(1);
+    const currentYield = (topCrop.yield_range[0] * 0.7).toFixed(1);
+    const increase = Math.round(((avgYield - currentYield) / currentYield) * 100);
+
+    // Show results
+    document.getElementById('cropResults').classList.remove('hidden');
+    document.getElementById('mainCropEmoji').textContent = topCrop.emoji;
+    document.getElementById('mainCropName').textContent = topCrop.name;
+    document.getElementById('mainCropDesc').textContent = `Best suited for ${state} in ${soil || 'your'} soil during ${season || 'selected'} season`;
+
+    renderRecommendationStats(topCrop, acres);
+
+    // Alt crops
+    const alts = matchedKeys.slice(1, 7);
+    document.getElementById('altCropGrid').innerHTML = alts.map(key => {
+      const c = CROPS[key];
+      if (!c) return '';
+      return `<div class="crop-card">
+        <div class="crop-emoji">${c.emoji}</div>
+        <div class="crop-name">${c.name}</div>
+        <div class="crop-info">Yield: ${c.yield_range[0]}-${c.yield_range[1]} T/acre</div>
+        <div class="crop-info">${c.duration_weeks} weeks · ₹${fmtNum(c.profit_min)}+</div>
+      </div>`;
+    }).join('');
+
+    // Yield chart
+    const weeklyYields = [
+      (topCrop.yield_range[0] * 0.5).toFixed(1),
+      (topCrop.yield_range[0] * 0.7).toFixed(1),
+      currentYield,
+      (parseFloat(currentYield) + 0.3).toFixed(1),
+      (parseFloat(avgYield) * 0.9).toFixed(1),
+      avgYield,
+      (parseFloat(avgYield) * 1.05).toFixed(1),
+    ];
+    drawBarChart('yieldChart', ['Y-3','Y-2','Y-1','Curr','Rec1','Rec2','Opt'], weeklyYields.map(Number));
+    document.getElementById('currentYield').textContent = currentYield + ' Tons/Acre';
+    document.getElementById('recYield').textContent = avgYield + ' Tons/Acre';
+    document.getElementById('yieldIncrease').textContent = '+' + increase + '%';
+
+    document.getElementById('cropResults').scrollIntoView({ behavior: 'smooth' });
+    Toast.success('Crop recommendation ready!');
+  }
+
+  function renderRecommendationStats(topCrop, acres) {
+    document.getElementById('mainCropStats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">⏱️ ${i18n.t('lbl_duration')}</div>
+        <div class="stat-value" style="font-size:1.3rem;">${topCrop.duration_weeks}</div>
+        <div class="stat-label">${i18n.t('lbl_weeks')}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">💧 ${i18n.t('lbl_water_req')}</div>
+        <div class="stat-value" style="font-size:1.3rem;">${topCrop.water}</div>
+        <div class="stat-label">mm/season</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">🌾 ${i18n.t('lbl_seed_qty')}</div>
+        <div class="stat-value" style="font-size:1.3rem;">${Math.round(topCrop.seed_kg_acre * acres)}</div>
+        <div class="stat-label">kg for ${acres} acre</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">💰 ${i18n.t('lbl_profit')}</div>
+        <div class="stat-value" style="font-size:1.1rem;">₹${fmtNum(Math.round(topCrop.profit_min * acres))}</div>
+        <div class="stat-label">to ₹${fmtNum(Math.round(topCrop.profit_max * acres))}</div>
+      </div>
+    `;
+
+    document.getElementById('mainCropVarieties').innerHTML = topCrop.varieties ? topCrop.varieties.join(', ') : 'N/A';
+  }
+
+  function updateRecommendationLabelsOnly() {
+    if (window.currentRecTopCrop) {
+      renderRecommendationStats(window.currentRecTopCrop, window.currentRecAcres);
+      document.getElementById('mainCropDesc').textContent = `Best suited for ${window.currentRecState} in ${window.currentRecSoil || 'your'} soil during ${window.currentRecSeason || 'selected'} season`;
+    }
+  }
+
+  function renderDirectory() {
+    const grid = document.getElementById('directoryGrid');
+    if (!grid) return;
+
+    const query = document.getElementById('directorySearch').value.toLowerCase().trim();
+    const filterType = document.getElementById('directoryFilter').value;
+
+    const filteredCrops = Object.entries(CROPS).filter(([key, c]) => {
+      const matchesSearch = c.name.toLowerCase().includes(query) ||
+                            (c.varieties && c.varieties.some(v => v.toLowerCase().includes(query)));
+      const matchesFilter = filterType === 'all' || (filterType === 'youth' && c.youth_recommended);
+      return matchesSearch && matchesFilter;
+    });
+
+    if (filteredCrops.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 48px; background: var(--clr-surface); border-radius: var(--radius); border: 1px dashed var(--clr-border);">
+          <div style="font-size: 3rem; margin-bottom: 12px;">🌾</div>
+          <h3 style="margin-bottom: 8px;">No Crops Found</h3>
+          <p style="color: var(--clr-text3);">Try adjusting your search query or filter.</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = filteredCrops.map(([key, c]) => {
+      const seasonsStr = c.season.map(s => i18n.t('season_' + s) || s).join(', ');
+      return `
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="font-size: 2.2rem; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 12px; line-height: 1;">${c.emoji}</div>
+                <div>
+                  <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: var(--clr-white);">${c.name}</h3>
+                  <p style="font-size: 0.8rem; color: var(--clr-text3); margin: 2px 0 0 0;">${seasonsStr} · ${c.soil.map(s => s.toUpperCase()).join(', ')}</p>
+                </div>
+              </div>
+              ${c.youth_recommended ? `<span class="badge badge-green" style="font-size: 0.72rem; gap: 2px; padding: 3px 8px;">⭐ ${i18n.t('lbl_youth_friendly')}</span>` : ''}
+            </div>
+            
+            <div style="font-size: 0.85rem; color: var(--clr-text2); line-height: 1.5; margin-bottom: 12px;">
+              <strong>${i18n.t('lbl_varieties')}:</strong> ${c.varieties ? c.varieties.join(', ') : 'N/A'}
+            </div>
+
+            ${c.youth_recommended ? `
+              <div style="padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.82rem; border: 1px solid rgba(34,197,94,0.2); background: rgba(34,197,94,0.04); margin-bottom: 14px; color: var(--clr-text);">
+                <span style="font-size: 1.1rem; margin-right: 4px; vertical-align: middle;">💡</span>
+                <strong>${i18n.t('lbl_youth_tips')}:</strong> ${c.youth_reason}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid-3" style="gap: 8px;">
+            <div class="stat-card" style="padding: 8px 10px; border-radius: var(--radius-sm); align-items: center; justify-content: center; gap: 2px;">
+              <span style="font-size: 0.7rem; color: var(--clr-text3);">Duration</span>
+              <span style="font-size: 0.9rem; font-weight: 700; color: var(--clr-accent);">${c.duration_weeks} wks</span>
+            </div>
+            <div class="stat-card" style="padding: 8px 10px; border-radius: var(--radius-sm); align-items: center; justify-content: center; gap: 2px;">
+              <span style="font-size: 0.7rem; color: var(--clr-text3);">Water Req</span>
+              <span style="font-size: 0.9rem; font-weight: 700; color: var(--clr-accent);">${c.water} mm</span>
+            </div>
+            <div class="stat-card" style="padding: 8px 10px; border-radius: var(--radius-sm); align-items: center; justify-content: center; gap: 2px;">
+              <span style="font-size: 0.7rem; color: var(--clr-text3);">Est. Profit</span>
+              <span style="font-size: 0.8rem; font-weight: 700; color: var(--clr-primary);">₹${fmtNum(c.profit_min)}-₹${fmtNum(c.profit_max)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filterDirectory() {
+    renderDirectory();
+  }
+</script>
+</body>
+</html>

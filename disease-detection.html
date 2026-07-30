@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – AI-powered crop disease detection. Upload a photo and get instant diagnosis with treatment recommendations."/>
+  <title>Crop Care – Disease Detection</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<header class="navbar" id="mainNavbar"></header>
+<div class="layout">
+  <aside class="sidebar" id="mainSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="disease_title">🔬 Disease Detection</h1>
+      <p class="page-subtitle" data-i18n="disease_sub">Upload a crop image for AI-powered disease diagnosis</p>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="card mb-6" id="uploadCard">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+        ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <div id="uploadPlaceholder">
+          <div class="upload-icon">📸</div>
+          <p class="upload-text" data-i18n="lbl_upload_img">Upload Crop Image</p>
+          <p class="upload-sub" data-i18n="lbl_drag_drop">Drag & drop or click to upload</p>
+          <p class="upload-sub" style="margin-top:8px;" data-i18n="lbl_supported">Supports JPG, PNG, WEBP (max 10MB)</p>
+          <button class="btn btn-primary mt-2" style="margin-top:16px;" type="button">📂 Browse Files</button>
+        </div>
+        <div id="uploadPreview" class="hidden" style="text-align:center;">
+          <img id="previewImg" src="" alt="Crop preview" style="max-height:250px;border-radius:12px;margin:0 auto;"/>
+          <p id="previewName" style="margin-top:8px;color:var(--clr-text3);font-size:0.85rem;"></p>
+          <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;">
+            <button class="btn btn-primary btn-lg" onclick="analyzeImage(event)">🔬 Analyze Disease</button>
+            <button class="btn btn-secondary" onclick="clearImage(event)">✕ Clear</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="onFileSelect(event)"/>
+
+      <!-- Sample Disease Selector (Demo) -->
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--clr-border);">
+        <p style="font-size:0.85rem;color:var(--clr-text3);margin-bottom:12px;">🎯 <strong>Demo:</strong> Or select a sample disease to see detection results:</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-secondary" onclick="demoDisease('blast')">🌾 Rice Blast</button>
+          <button class="btn btn-sm btn-secondary" onclick="demoDisease('blight')">🍅 Tomato Early Blight</button>
+          <button class="btn btn-sm btn-secondary" onclick="demoDisease('wilt')">🌿 Cotton Fusarium Wilt</button>
+          <button class="btn btn-sm btn-secondary" onclick="demoDisease('yellow_mosaic')">🫘 Soybean Yellow Mosaic</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="diseaseResults" class="hidden">
+      <!-- Detection Result -->
+      <div class="card mb-6" style="border-color:rgba(239,68,68,.3);background:linear-gradient(135deg,rgba(239,68,68,.05),rgba(245,158,11,.03));">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+          <div style="font-size:3.5rem;" id="detCropEmoji">🌾</div>
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+              <span class="badge badge-blue" id="detCropName">Paddy</span>
+              <span class="badge badge-red" id="detDiseaseName">Rice Blast</span>
+              <span class="badge badge-yellow">🎯 Confidence: <span id="detConfidence">94%</span></span>
+            </div>
+            <h2 style="font-size:1.4rem;font-weight:800;" id="detTitle">Rice Blast Detected</h2>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+              <span style="font-size:0.8rem;color:var(--clr-text3);">Severity:</span>
+              <span class="badge badge-red" id="detSeverity">High</span>
+              <span id="detSeverityBar" style="flex:1;max-width:150px;"></span>
+            </div>
+          </div>
+          <!-- Confidence Ring -->
+          <div style="text-align:center;">
+            <canvas id="confidenceRing" width="100" height="100"></canvas>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:4px;">
+          <div>
+            <h3 style="font-size:0.9rem;font-weight:700;color:var(--clr-text2);margin-bottom:10px;" data-i18n="lbl_symptoms">Symptoms</h3>
+            <ul id="symptomList" style="display:flex;flex-direction:column;gap:6px;"></ul>
+          </div>
+          <div>
+            <h3 style="font-size:0.9rem;font-weight:700;color:var(--clr-text2);margin-bottom:10px;" data-i18n="lbl_cause">Cause</h3>
+            <p id="causeText" style="font-size:0.875rem;color:var(--clr-text3);line-height:1.6;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Treatment Tabs -->
+      <div id="treatTabs">
+        <div class="tabs mb-4">
+          <button class="tab-btn active" data-tab="organicTreat" data-i18n="tab_organic_treat">Organic Treatment</button>
+          <button class="tab-btn" data-tab="chemTreat" data-i18n="tab_chem_treat">Chemical Treatment</button>
+          <button class="tab-btn" data-tab="prevention">Prevention Steps</button>
+        </div>
+        <div id="panelOrganicTreat" class="tab-panel active">
+          <div id="organicTreatList" class="card-grid"></div>
+        </div>
+        <div id="panelChemTreat" class="tab-panel">
+          <div id="chemTreatList" class="card-grid"></div>
+        </div>
+        <div id="panelPrevention" class="tab-panel">
+          <div id="preventionList"></div>
+        </div>
+      </div>
+
+      <!-- Nearby Expert -->
+      <div class="card mt-6" style="border-color:rgba(6,182,212,.3);">
+        <div class="card-header">
+          <span class="card-title">👨‍🌾 <span data-i18n="lbl_nearby_expert">Nearby Agricultural Expert</span></span>
+          <a href="expert-contacts.html" class="btn btn-sm btn-outline">View All Experts →</a>
+        </div>
+        <div class="expert-card" id="nearbyExpert" style="border:none;background:var(--clr-surface2);padding:16px;border-radius:12px;"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('disease');
+    buildSidebar('disease');
+    initTabs('treatTabs');
+  });
+
+  function onDragOver(e) { e.preventDefault(); document.getElementById('uploadZone').classList.add('drag-over'); }
+  function onDragLeave() { document.getElementById('uploadZone').classList.remove('drag-over'); }
+  function onDrop(e) {
+    e.preventDefault();
+    document.getElementById('uploadZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file);
+  }
+  function onFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) processFile(file);
+  }
+
+  function processFile(file) {
+    if (file.size > 10 * 1024 * 1024) { Toast.error(i18n.t('err_upload_size')); return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { Toast.error(i18n.t('err_upload_type')); return; }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('previewName').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+      document.getElementById('uploadPlaceholder').classList.add('hidden');
+      document.getElementById('uploadPreview').classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage(e) {
+    e.stopPropagation();
+    document.getElementById('previewImg').src = '';
+    document.getElementById('previewName').textContent = '';
+    document.getElementById('uploadPlaceholder').classList.remove('hidden');
+    document.getElementById('uploadPreview').classList.add('hidden');
+    document.getElementById('fileInput').value = '';
+    document.getElementById('diseaseResults').classList.add('hidden');
+  }
+
+  async function analyzeImage(e) {
+    e.stopPropagation();
+    showLoading(i18n.t('lbl_analyzing'));
+    await simulateDelay(2000);
+    hideLoading();
+    // Demo: pick a random disease
+    const demo = DISEASES[Math.floor(Math.random() * DISEASES.length)];
+    showDiseaseResult(demo);
+  }
+
+  async function demoDisease(id) {
+    const disease = DISEASES.find(d => d.id === id);
+    if (!disease) return;
+    showLoading(i18n.t('lbl_analyzing'));
+    await simulateDelay(1500);
+    hideLoading();
+    showDiseaseResult(disease);
+  }
+
+  function showDiseaseResult(d) {
+    document.getElementById('diseaseResults').classList.remove('hidden');
+    document.getElementById('detCropEmoji').textContent = d.cropEmoji;
+    document.getElementById('detCropName').textContent = d.cropName;
+    document.getElementById('detDiseaseName').textContent = d.diseaseName;
+    document.getElementById('detConfidence').textContent = d.confidence + '%';
+    document.getElementById('detTitle').textContent = d.diseaseName + ' Detected in ' + d.cropName;
+    document.getElementById('detSeverity').textContent = d.severity;
+    document.getElementById('detSeverity').className = 'badge ' + (d.severity==='High'?'badge-red':d.severity==='Medium'?'badge-yellow':'badge-green');
+    document.getElementById('causeText').textContent = d.cause;
+
+    document.getElementById('symptomList').innerHTML = d.symptoms.map(s =>
+      `<li style="display:flex;align-items:flex-start;gap:8px;font-size:0.875rem;"><span style="color:var(--clr-danger);">⚠️</span>${s}</li>`
+    ).join('');
+
+    // Confidence ring
+    drawConfidenceRing(d.confidence);
+
+    // Treatments
+    document.getElementById('organicTreatList').innerHTML = d.organic.map(t => `
+      <div class="card">
+        <div style="font-weight:700;font-size:0.95rem;margin-bottom:8px;">🌿 ${t.name}</div>
+        <div style="font-size:0.85rem;color:var(--clr-text3);margin-bottom:6px;">💊 Dose: <strong>${t.dose}</strong></div>
+        <div style="font-size:0.85rem;color:var(--clr-text3);">🔧 ${t.method}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('chemTreatList').innerHTML = d.chemical.map(t => `
+      <div class="card">
+        <div style="font-weight:700;font-size:0.95rem;margin-bottom:8px;">⚗️ ${t.name}</div>
+        <div style="font-size:0.85rem;color:var(--clr-text3);margin-bottom:6px;">💊 Dose: <strong>${t.dose}</strong></div>
+        <div style="font-size:0.85rem;color:var(--clr-text3);">🔧 ${t.method}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('preventionList').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${d.prevention.map((p,i) => `
+          <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--clr-surface2);border-radius:10px;">
+            <span style="width:28px;height:28px;border-radius:50%;background:var(--clr-primary);display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">${i+1}</span>
+            <span style="font-size:0.875rem;">${p}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    // Expert
+    document.getElementById('nearbyExpert').innerHTML = `
+      <div style="display:flex;align-items:flex-start;gap:14px;">
+        <div class="expert-avatar">👨‍🔬</div>
+        <div>
+          <div class="expert-name">${d.expert.name}</div>
+          <div class="expert-role">${d.expert.role}</div>
+          <div class="expert-info">
+            📞 <a href="tel:${d.expert.phone}" style="color:var(--clr-primary);">${d.expert.phone}</a>
+          </div>
+        </div>
+        <a href="tel:${d.expert.phone}" class="btn btn-sm btn-primary" style="margin-left:auto;">📞 Call</a>
+      </div>
+    `;
+
+    document.getElementById('diseaseResults').scrollIntoView({ behavior: 'smooth' });
+    Toast.success('Disease analysis complete!');
+  }
+
+  function drawConfidenceRing(pct) {
+    const canvas = document.getElementById('confidenceRing');
+    const ctx = canvas.getContext('2d');
+    const cx = 50, cy = 50, r = 40;
+    ctx.clearRect(0, 0, 100, 100);
+    // Background
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 8; ctx.stroke();
+    // Progress
+    const angle = (pct / 100) * Math.PI * 2 - Math.PI / 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, angle);
+    ctx.strokeStyle = pct > 85 ? '#22c55e' : pct > 70 ? '#f59e0b' : '#ef4444';
+    ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.stroke();
+    // Text
+    ctx.fillStyle = '#f0fdf4'; ctx.font = 'bold 16px Inter';
+    ctx.textAlign = 'center'; ctx.fillText(pct + '%', cx, cy + 6);
+    ctx.font = '9px Inter'; ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText('confidence', cx, cy + 20);
+  }
+</script>
+</body>
+</html>

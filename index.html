@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – India's smartest agricultural companion. Login or register to access crop recommendations, fertilizer advice, disease detection, market prices & more."/>
+  <title>Crop Care – Login | Smart Farming Platform</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="particles" id="particles"></div>
+
+<div class="auth-page">
+  <div class="auth-container glass-strong">
+    <!-- Left Panel -->
+    <div class="auth-left">
+      <div class="auth-brand">
+        <span class="auth-brand-icon">🌾</span>
+        <span class="auth-brand-name">Crop Care</span>
+      </div>
+      <p class="auth-tagline" data-i18n="login_sub">India's smartest agricultural companion for every farmer</p>
+      <div class="auth-features">
+        <div class="auth-feature">
+          <div class="auth-feature-icon">🌾</div>
+          <span class="auth-feature-text" data-i18n="nav_crops">AI-powered crop recommendations for your region</span>
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">🔬</div>
+          <span class="auth-feature-text" data-i18n="nav_disease">Instant disease detection from crop photos</span>
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">📈</div>
+          <span class="auth-feature-text" data-i18n="nav_market">Live market prices from 500+ mandis</span>
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">📋</div>
+          <span class="auth-feature-text" data-i18n="nav_schemes">100+ government schemes eligibility check</span>
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">🌤️</div>
+          <span class="auth-feature-text" data-i18n="nav_weather">Hyperlocal weather forecasts & farming advice</span>
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">🗣️</div>
+          <span class="auth-feature-text">Available in 22 Indian languages</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="auth-right">
+      <!-- Language Selector -->
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h1 class="auth-title" data-i18n="login_title">Welcome Back</h1>
+          <p class="auth-sub" data-i18n="login_sub">Sign in to your Crop Care account</p>
+        </div>
+        <select class="lang-select" id="langSelect" title="Language" style="font-size:0.85rem;padding:8px 10px;"></select>
+      </div>
+
+      <!-- Login Tabs -->
+      <div id="loginTabs">
+        <div class="tabs mb-4" id="authTabBar">
+          <button class="tab-btn active" data-tab="mobile" id="tabMobile" data-i18n="tab_mobile">Mobile OTP</button>
+          <button class="tab-btn" data-tab="email" id="tabEmail" data-i18n="tab_email">Email</button>
+          <button class="tab-btn" data-tab="google" id="tabGoogle" data-i18n="tab_google">Google</button>
+          <button class="tab-btn" data-tab="guest" id="tabGuest" data-i18n="tab_guest">Guest</button>
+        </div>
+
+        <!-- Mobile OTP Panel -->
+        <div id="panelMobile" class="tab-panel active">
+          <div id="mobileStep1">
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_mobile">Mobile Number</label>
+              <div class="input-group">
+                <span class="input-icon">📱</span>
+                <input type="tel" id="mobileInput" class="form-control" data-i18n-ph="lbl_mobile"
+                  placeholder="10-digit mobile number" maxlength="10" pattern="[6-9][0-9]{9}"/>
+              </div>
+              <small style="color:var(--clr-text3);font-size:0.78rem;">We'll send a 6-digit OTP to this number</small>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg" id="btnSendOtp" onclick="sendOTP()">
+              📤 <span data-i18n="btn_send_otp">Send OTP</span>
+            </button>
+          </div>
+          <div id="mobileStep2" class="hidden">
+            <div class="alert alert-success">✅ OTP sent to <span id="otpSentTo"></span></div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="lbl_otp">Enter OTP</label>
+              <div class="input-group">
+                <span class="input-icon">🔑</span>
+                <input type="tel" id="otpInput" class="form-control" placeholder="6-digit OTP" maxlength="6" pattern="\d{6}"/>
+              </div>
+              <small style="color:var(--clr-text3);font-size:0.78rem;">OTP valid for 10 minutes. <a href="#" onclick="resendOTP()" style="color:var(--clr-primary)">Resend OTP</a></small>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg" onclick="verifyOTP()">
+              ✅ <span data-i18n="btn_verify_otp">Verify OTP</span>
+            </button>
+            <button class="btn btn-secondary btn-block mt-2" onclick="document.getElementById('mobileStep1').classList.remove('hidden');document.getElementById('mobileStep2').classList.add('hidden')">
+              ← <span data-i18n="btn_back">Back</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Email Panel -->
+        <div id="panelEmail" class="tab-panel">
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_email">Email Address</label>
+            <div class="input-group">
+              <span class="input-icon">📧</span>
+              <input type="email" id="emailInput" class="form-control" data-i18n-ph="lbl_email" placeholder="your@email.com"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="lbl_password">Password</label>
+            <div class="input-group">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="passwordInput" class="form-control" placeholder="Enter password" id="passwordInput"/>
+              <button class="input-suffix" onclick="togglePwd()" style="background:none;border:none;color:var(--clr-text3);cursor:pointer;font-size:1.1rem;">👁️</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mb-4">
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--clr-text3);cursor:pointer;">
+              <input type="checkbox" id="rememberMe" style="accent-color:var(--clr-primary);"/> Remember me
+            </label>
+            <a href="#" onclick="forgotPassword()" style="font-size:0.82rem;" data-i18n="nav_login">Forgot Password?</a>
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" onclick="loginWithEmail()">
+            🔐 <span data-i18n="btn_login">Login</span>
+          </button>
+        </div>
+
+        <!-- Google Panel -->
+        <div id="panelGoogle" class="tab-panel">
+          <div style="text-align:center;padding:32px 0;">
+            <div style="font-size:3.5rem;margin-bottom:16px;">🔐</div>
+            <p style="color:var(--clr-text3);font-size:0.9rem;margin-bottom:24px;" data-i18n="login_sub">
+              Sign in securely using your Google account
+            </p>
+            <button class="social-btn btn-lg" onclick="loginWithGoogle()" id="btnGoogle">
+              <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+              <span data-i18n="btn_google">Continue with Google</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Guest Panel -->
+        <div id="panelGuest" class="tab-panel">
+          <div style="text-align:center;padding:32px 0;">
+            <div style="font-size:3.5rem;margin-bottom:16px;">👤</div>
+            <p style="color:var(--clr-text3);font-size:0.9rem;margin-bottom:8px;">Browse as a guest to explore Crop Care</p>
+            <p class="alert alert-warning" style="margin:16px 0;">Guest mode has limited features. Login for full access.</p>
+            <button class="btn btn-outline btn-block btn-lg" onclick="loginAsGuest()">
+              👤 <span data-i18n="btn_guest">Continue as Guest</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"><div class="divider-line"></div><span class="divider-text">New to Crop Care?</span><div class="divider-line"></div></div>
+      <a href="register.html" class="btn btn-secondary btn-block">
+        🌱 <span data-i18n="btn_register">Create Farmer Account</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Forgot Password Modal -->
+<div id="forgotModal" class="hidden" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;">
+  <div class="glass-strong" style="padding:32px;max-width:400px;width:90%;border-radius:var(--radius-lg);">
+    <h2 style="margin-bottom:16px;">🔐 Forgot Password</h2>
+    <div class="form-group">
+      <label class="form-label">Registered Mobile / Email</label>
+      <input type="text" id="forgotInput" class="form-control" placeholder="Enter mobile or email"/>
+    </div>
+    <div style="display:flex;gap:12px;">
+      <button class="btn btn-primary flex-1" onclick="sendForgotOTP()">Send Reset Link</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('forgotModal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  // Init
+  document.addEventListener('DOMContentLoaded', () => {
+    initParticles(15);
+    i18n.init();
+    i18n.buildSelect(document.getElementById('langSelect'), i18n.currentLang);
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      i18n.setLanguage(e.target.value);
+    });
+    initTabs('loginTabs');
+    // If already logged in, redirect
+    if (Session.isLoggedIn()) window.location.href = 'dashboard.html';
+  });
+
+  let generatedOTP = '';
+  let otpMobile = '';
+
+  function sendOTP() {
+    const mobile = document.getElementById('mobileInput').value.trim();
+    if (!Validator.mobile(mobile)) {
+      Toast.error(i18n.t('err_invalid_mobile'));
+      return;
+    }
+    otpMobile = mobile;
+    generatedOTP = generateOTP();
+    console.log('Demo OTP:', generatedOTP); // In production, this would be sent via SMS
+    document.getElementById('otpSentTo').textContent = '+91 ' + mobile;
+    document.getElementById('mobileStep1').classList.add('hidden');
+    document.getElementById('mobileStep2').classList.remove('hidden');
+    Toast.success('OTP sent to +91 ' + mobile + ' (Demo: Check console)');
+  }
+
+  function resendOTP() {
+    generatedOTP = generateOTP();
+    console.log('Resent OTP:', generatedOTP);
+    Toast.info('OTP resent! (Demo: Check console)');
+  }
+
+  function verifyOTP() {
+    const entered = document.getElementById('otpInput').value.trim();
+    if (!Validator.otp(entered)) {
+      Toast.error(i18n.t('err_invalid_otp'));
+      return;
+    }
+    // In demo mode, accept any 6-digit OTP
+    showLoading('Verifying OTP...');
+    setTimeout(() => {
+      hideLoading();
+      Session.set({ user: { name: 'Farmer', mobile: otpMobile, loginType: 'mobile' } });
+      Toast.success('Login successful! Welcome to Crop Care 🌾');
+      setTimeout(() => window.location.href = 'dashboard.html', 800);
+    }, 1000);
+  }
+
+  function loginWithEmail() {
+    const email = document.getElementById('emailInput').value.trim();
+    const password = document.getElementById('passwordInput').value;
+    if (!Validator.email(email)) { Toast.error(i18n.t('err_invalid_email')); return; }
+    if (!password || password.length < 4) { Toast.error('Password must be at least 4 characters'); return; }
+    showLoading('Logging in...');
+    setTimeout(() => {
+      hideLoading();
+      Session.set({ user: { name: 'Farmer', email, loginType: 'email' } });
+      Toast.success('Login successful!');
+      setTimeout(() => window.location.href = 'dashboard.html', 800);
+    }, 1200);
+  }
+
+  async function loginWithGoogle() {
+    const btn = document.getElementById('btnGoogle');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner" style="width:20px;height:20px;border-width:2px;margin:0;"></div> Signing in...';
+    try {
+      const user = await mockGoogleAuth();
+      Session.set({ user: { ...user, loginType: 'google' } });
+      Toast.success('Google login successful! Welcome ' + user.name);
+      setTimeout(() => window.location.href = 'dashboard.html', 800);
+    } catch (e) {
+      Toast.error('Google login failed. Please try again.');
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24">...</svg> Continue with Google';
+    }
+  }
+
+  function loginAsGuest() {
+    Session.set({ user: { name: 'Guest User', loginType: 'guest' }, isGuest: true });
+    Toast.info('Continuing as guest. Some features are limited.');
+    setTimeout(() => window.location.href = 'dashboard.html', 800);
+  }
+
+  function togglePwd() {
+    const inp = document.getElementById('passwordInput');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  function forgotPassword() {
+    const modal = document.getElementById('forgotModal');
+    modal.style.display = 'flex';
+  }
+
+  function sendForgotOTP() {
+    const val = document.getElementById('forgotInput').value.trim();
+    if (!val) { Toast.error('Please enter your mobile or email'); return; }
+    Toast.success('Password reset link sent!');
+    document.getElementById('forgotModal').style.display = 'none';
+  }
+
+  document.getElementById('langSelect')?.addEventListener('change', (e) => {
+    i18n.setLanguage(e.target.value);
+  });
+</script>
+</body>
+</html>

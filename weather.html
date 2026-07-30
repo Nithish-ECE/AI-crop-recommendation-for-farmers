@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – Real-time weather forecast with temperature, rainfall, humidity, UV index and farming advisory."/>
+  <title>Crop Care – Weather Forecast</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<header class="navbar" id="mainNavbar"></header>
+<div class="layout">
+  <aside class="sidebar" id="mainSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="weather_title">🌤️ Weather Forecast</h1>
+      <p class="page-subtitle" data-i18n="weather_sub">Real-time weather data & farm-specific advisory</p>
+    </div>
+
+    <!-- Location Bar -->
+    <div class="card mb-6" style="padding:16px 20px;">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <label class="form-label" style="margin-bottom:6px;" data-i18n="lbl_state">Location</label>
+          <select id="weatherState" class="form-control" onchange="loadWeather()">
+            <option value="">-- Select State --</option>
+          </select>
+        </div>
+        <div style="text-align:right;">
+          <p style="font-size:0.78rem;color:var(--clr-text3);">🕐 <span id="weatherTime"></span></p>
+          <button class="btn btn-sm btn-outline" onclick="loadWeather()">🔄 Refresh</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current Weather -->
+    <div class="grid-2 mb-6" style="grid-template-columns:1fr 1fr;">
+      <!-- Main Card -->
+      <div style="background:linear-gradient(135deg,rgba(6,182,212,.15),rgba(34,197,94,.1));border:1px solid rgba(6,182,212,.25);border-radius:var(--radius-lg);padding:28px;">
+        <div style="display:flex;align-items:flex-start;gap:20px;">
+          <div style="font-size:5rem;line-height:1;" id="curIcon">⛅</div>
+          <div>
+            <div style="font-size:0.85rem;color:var(--clr-text3);margin-bottom:4px;" id="curLocation">Select a state</div>
+            <div style="font-size:3.5rem;font-weight:900;line-height:1;" id="curTemp">—°C</div>
+            <div style="color:var(--clr-text2);font-size:1rem;margin-top:4px;" id="curCond">—</div>
+            <div style="font-size:0.85rem;color:var(--clr-text3);margin-top:6px;">
+              Feels like <span id="curFeels">—</span>°C
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid-2" style="gap:12px;">
+        <div class="stat-card">
+          <div class="stat-icon">💧</div>
+          <div class="stat-value" style="font-size:1.5rem;" id="curHumidity">—%</div>
+          <div class="stat-label" data-i18n="lbl_humidity">Humidity</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💨</div>
+          <div class="stat-value" style="font-size:1.5rem;" id="curWind">— km/h</div>
+          <div class="stat-label" data-i18n="lbl_wind">Wind Speed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">☀️</div>
+          <div class="stat-value" style="font-size:1.5rem;" id="curUV">—</div>
+          <div class="stat-label" data-i18n="lbl_uv">UV Index</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🌧️</div>
+          <div class="stat-value" style="font-size:1.5rem;" id="curRain">—%</div>
+          <div class="stat-label">Rain Chance</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UV Index Meter -->
+    <div class="card mb-6" id="uvCard" style="display:none;">
+      <div class="card-header"><span class="card-title">☀️ UV Index</span></div>
+      <div style="display:flex;align-items:center;gap:20px;">
+        <canvas id="uvMeter" width="200" height="120"></canvas>
+        <div id="uvInfo">
+          <div style="font-size:2rem;font-weight:800;" id="uvValue">—</div>
+          <div style="font-size:0.9rem;color:var(--clr-text3);" id="uvLevel">—</div>
+          <div style="margin-top:10px;font-size:0.85rem;" id="uvAdvice">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7-Day Forecast -->
+    <div class="card mb-6" id="forecastCard" style="display:none;">
+      <div class="card-header"><span class="card-title">📅 <span data-i18n="lbl_7day">7-Day Forecast</span></span></div>
+      <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;" id="forecastDays"></div>
+    </div>
+
+    <!-- Temperature Chart -->
+    <div class="card mb-6" id="tempChartCard" style="display:none;">
+      <div class="card-header"><span class="card-title">🌡️ Temperature Trend (7 Days)</span></div>
+      <canvas id="tempChart" width="700" height="200"></canvas>
+    </div>
+
+    <!-- Farming Advisory -->
+    <div class="card" id="advisoryCard" style="display:none;">
+      <div class="card-header"><span class="card-title">🌾 <span data-i18n="lbl_farming_advice">Farming Advisory</span></span></div>
+      <div id="advisoryList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('weather');
+    buildSidebar('weather');
+    buildStateDropdown(document.getElementById('weatherState'), '-- Select State --');
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    const saved = localStorage.getItem('cc_state');
+    if (saved) {
+      document.getElementById('weatherState').value = saved;
+      loadWeather();
+    }
+  });
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('weatherTime').textContent = now.toLocaleString('en-IN', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata'
+    });
+  }
+
+  async function loadWeather() {
+    const state = document.getElementById('weatherState').value;
+    if (!state) return;
+    localStorage.setItem('cc_state', state);
+
+    showLoading('Fetching weather...');
+    await simulateDelay(800);
+    hideLoading();
+
+    const w = WEATHER_DATA.default;
+
+    document.getElementById('curLocation').textContent = '📍 ' + state + ', India';
+    document.getElementById('curTemp').textContent = w.temp + '°C';
+    document.getElementById('curFeels').textContent = w.feels_like;
+    document.getElementById('curCond').textContent = w.condition;
+    document.getElementById('curIcon').textContent = w.icon;
+    document.getElementById('curHumidity').textContent = w.humidity + '%';
+    document.getElementById('curWind').textContent = w.wind + ' km/h';
+    document.getElementById('curUV').textContent = w.uv;
+    document.getElementById('curRain').textContent = w.rainfall_chance + '%';
+
+    // UV Meter
+    document.getElementById('uvCard').style.display = 'block';
+    drawUVMeter(w.uv);
+
+    // 7-day forecast
+    document.getElementById('forecastCard').style.display = 'block';
+    document.getElementById('forecastDays').innerHTML = w.forecast.map((d,i) => `
+      <div class="card" style="min-width:100px;padding:14px;text-align:center;${i===0?'border-color:var(--clr-primary);':''} flex-shrink:0;">
+        <div style="font-size:0.8rem;color:var(--clr-text3);margin-bottom:6px;">${d.day}</div>
+        <div style="font-size:2rem;margin-bottom:6px;">${d.icon}</div>
+        <div style="font-size:0.9rem;font-weight:700;">${d.high}°</div>
+        <div style="font-size:0.8rem;color:var(--clr-text3);">${d.low}°</div>
+        <div style="font-size:0.75rem;color:${d.rain>60?'var(--clr-accent)':'var(--clr-text3)'};margin-top:4px;">🌧️ ${d.rain}%</div>
+      </div>
+    `).join('');
+
+    // Temp chart
+    document.getElementById('tempChartCard').style.display = 'block';
+    const highs = w.forecast.map(d => d.high);
+    const lows = w.forecast.map(d => d.low);
+    const days = w.forecast.map(d => d.day);
+    setTimeout(() => {
+      drawDualLineChart('tempChart', days, highs, lows);
+    }, 50);
+
+    // Farming Advisory
+    document.getElementById('advisoryCard').style.display = 'block';
+    document.getElementById('advisoryList').innerHTML = w.farming_advice.map(a => `
+      <div class="alert alert-${a.type==='warning'?'warning':a.type==='success'?'success':'info'}" style="display:flex;gap:10px;align-items:flex-start;">
+        <span style="font-size:1.2rem;flex-shrink:0;">${a.icon}</span>
+        <span>${a.text}</span>
+      </div>
+    `).join('');
+
+    Toast.success('Weather updated for ' + state);
+  }
+
+  function drawUVMeter(uv) {
+    const canvas = document.getElementById('uvMeter');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 200, 120);
+
+    // Arc background
+    const colors = ['#22c55e','#84cc16','#fbbf24','#f97316','#ef4444'];
+    const cx = 100, cy = 90, r = 70;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI + (i * Math.PI / 5), Math.PI + ((i+1) * Math.PI / 5));
+      ctx.strokeStyle = colors[i]; ctx.lineWidth = 14;
+      ctx.stroke();
+    }
+
+    // Needle
+    const pct = Math.min(uv, 11) / 11;
+    const angle = Math.PI + pct * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + (r-20) * Math.cos(angle), cy + (r-20) * Math.sin(angle));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+
+    const uvEl = document.getElementById('uvValue');
+    const uvLevelEl = document.getElementById('uvLevel');
+    const uvAdviceEl = document.getElementById('uvAdvice');
+    uvEl.textContent = uv;
+    if (uv <= 2) { uvLevelEl.textContent = 'Low'; uvAdviceEl.textContent = '✅ Safe to work in the field all day.'; }
+    else if (uv <= 5) { uvLevelEl.textContent = 'Moderate'; uvAdviceEl.textContent = '⚠️ Wear hat and sunscreen during peak hours (11am–3pm).'; }
+    else if (uv <= 7) { uvLevelEl.textContent = 'High'; uvAdviceEl.textContent = '⚠️ Reduce field work between 11am–3pm.'; }
+    else if (uv <= 10) { uvLevelEl.textContent = 'Very High'; uvAdviceEl.textContent = '🚨 Avoid field work during 10am–4pm. Take shelter.'; }
+    else { uvLevelEl.textContent = 'Extreme'; uvAdviceEl.textContent = '🚨 Extreme UV! Work only in early morning or evening.'; }
+  }
+
+  function drawDualLineChart(canvasId, labels, highs, lows) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const pad = 35;
+    const allVals = [...highs, ...lows];
+    const minV = Math.min(...allVals) - 2, maxV = Math.max(...allVals) + 2;
+    const range = maxV - minV;
+    ctx.clearRect(0, 0, W, H);
+
+    const toX = i => pad + (i/(labels.length-1))*(W-pad*2);
+    const toY = v => H - pad - ((v-minV)/range)*(H-pad*2);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+    [0.25,0.5,0.75,1].forEach(f => {
+      const y = H-pad-(H-pad*2)*f;
+      ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
+    });
+
+    // High line
+    ctx.beginPath(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    highs.forEach((v,i) => i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+    ctx.stroke();
+    highs.forEach((v,i) => { ctx.beginPath(); ctx.arc(toX(i),toY(v),4,0,Math.PI*2); ctx.fillStyle='#ef4444'; ctx.fill(); });
+
+    // Low line
+    ctx.beginPath(); ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    lows.forEach((v,i) => i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+    ctx.stroke();
+    lows.forEach((v,i) => { ctx.beginPath(); ctx.arc(toX(i),toY(v),4,0,Math.PI*2); ctx.fillStyle='#22c55e'; ctx.fill(); });
+
+    // Labels + values
+    labels.forEach((l,i) => {
+      ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.font='10px Inter'; ctx.textAlign='center';
+      ctx.fillText(l,toX(i),H-8);
+      ctx.fillStyle='#ef4444'; ctx.fillText(highs[i]+'°',toX(i),toY(highs[i])-8);
+      ctx.fillStyle='#22c55e'; ctx.fillText(lows[i]+'°',toX(i),toY(lows[i])+16);
+    });
+
+    // Legend
+    ctx.fillStyle='#ef4444'; ctx.fillRect(pad,12,20,3);
+    ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.font='10px Inter'; ctx.textAlign='left';
+    ctx.fillText('High',pad+24,16);
+    ctx.fillStyle='#22c55e'; ctx.fillRect(pad+70,12,20,3);
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.fillText('Low',pad+94,16);
+  }
+</script>
+</body>
+</html>

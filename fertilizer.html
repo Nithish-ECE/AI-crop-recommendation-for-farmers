@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Crop Care – Fertilizer recommendations for organic and inorganic inputs based on crop and soil type."/>
+  <title>Crop Care – Fertilizer Recommendation</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<header class="navbar" id="mainNavbar"></header>
+<div class="layout">
+  <aside class="sidebar" id="mainSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="fert_title">🧪 Fertilizer Recommendation</h1>
+      <p class="page-subtitle" data-i18n="fert_sub">Optimal nutrients for your crop and soil type</p>
+    </div>
+
+    <!-- Selection -->
+    <div class="card mb-6">
+      <div class="card-header"><span class="card-title">🔍 Select Crop & Soil</span></div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" data-i18n="lbl_crop">Select Crop</label>
+          <select id="fertCrop" class="form-control" onchange="onFertCropChange()">
+            <option value="">-- Select Crop --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="lbl_soil">Soil Type</label>
+          <select id="fertSoil" class="form-control">
+            <option value="">-- Select Soil Type --</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Land Area (Acres)</label>
+        <div class="input-group">
+          <span class="input-icon">🌾</span>
+          <input type="number" id="fertAcres" class="form-control" placeholder="Acres" value="1" min="0.5" step="0.5"/>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="getFertRecommendation()">🧪 Get Fertilizer Plan</button>
+    </div>
+
+    <!-- Results -->
+    <div id="fertResults" class="hidden">
+      <!-- Tabs -->
+      <div id="fertTabs">
+        <div class="tabs mb-4" id="fertTabBar">
+          <button class="tab-btn active" data-tab="organic" id="tabOrganic" data-i18n="tab_organic">Organic Fertilizers</button>
+          <button class="tab-btn" data-tab="inorganic" id="tabInorganic" data-i18n="tab_inorganic">Inorganic Fertilizers</button>
+          <button class="tab-btn" data-tab="schedule" id="tabSchedule">Application Schedule</button>
+        </div>
+
+        <!-- Organic Panel -->
+        <div id="panelOrganic" class="tab-panel active">
+          <div id="organicList" class="card-grid"></div>
+        </div>
+
+        <!-- Inorganic Panel -->
+        <div id="panelInorganic" class="tab-panel">
+          <div id="inorganicList" class="card-grid"></div>
+        </div>
+
+        <!-- Schedule Panel -->
+        <div id="panelSchedule" class="tab-panel">
+          <div id="fertScheduleContent"></div>
+        </div>
+      </div>
+
+      <!-- Yield Improvement -->
+      <div class="card mt-6" style="border-color:rgba(34,197,94,.3);">
+        <div class="card-header">
+          <span class="card-title">📊 Yield Improvement Projection</span>
+        </div>
+        <div class="grid-3">
+          <div class="stat-card" style="border-color:rgba(245,158,11,.3);">
+            <div class="stat-label">📊 <span data-i18n="lbl_current_yield">Current Yield</span></div>
+            <div class="stat-value" style="color:var(--clr-secondary);" id="fertCurrentYield">4.2 Tons/Acre</div>
+          </div>
+          <div class="stat-card" style="border-color:rgba(34,197,94,.3);">
+            <div class="stat-label">🎯 <span data-i18n="lbl_recommended">With Recommended Fertilizers</span></div>
+            <div class="stat-value" id="fertRecYield">6.1 Tons/Acre</div>
+          </div>
+          <div class="stat-card" style="border-color:rgba(6,182,212,.3);">
+            <div class="stat-label">📈 <span data-i18n="lbl_increase">Yield Increase</span></div>
+            <div class="stat-value" style="color:var(--clr-accent);" id="fertIncrease">+45%</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <canvas id="fertYieldChart" width="600" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    i18n.init();
+    buildNavbar('fertilizer');
+    buildSidebar('fertilizer');
+    initTabs('fertTabs');
+
+    // Crops
+    const cropSel = document.getElementById('fertCrop');
+    Object.entries(CROPS).forEach(([id, c]) => {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = c.emoji + ' ' + c.name;
+      cropSel.appendChild(opt);
+    });
+
+    // Soils
+    const soilSel = document.getElementById('fertSoil');
+    SOIL_TYPES.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.emoji + ' ' + s.label;
+      soilSel.appendChild(opt);
+    });
+  });
+
+  function onFertCropChange() {}
+
+  async function getFertRecommendation() {
+    const cropId = document.getElementById('fertCrop').value;
+    const soilId = document.getElementById('fertSoil').value;
+    const acres = parseFloat(document.getElementById('fertAcres').value) || 1;
+
+    if (!cropId) { Toast.error('Please select a crop'); return; }
+
+    showLoading('Calculating fertilizer plan...');
+    await simulateDelay(1200);
+    hideLoading();
+
+    const crop = CROPS[cropId];
+    const soilRec = soilId ? SOIL_FERT_REC[soilId] : null;
+
+    // Organic
+    const orgList = document.getElementById('organicList');
+    orgList.innerHTML = FERTILIZERS.organic.map(f => `
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <span style="font-size:2rem;">${f.emoji}</span>
+          <div>
+            <div style="font-weight:700;font-size:0.95rem;">${f.name}</div>
+            <span class="badge badge-green">Organic</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">${i18n.t('lbl_qty_acre')}:</span>
+            <span style="font-weight:600;font-size:0.85rem;">${f.qty}</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">${i18n.t('lbl_method')}:</span>
+            <span style="font-size:0.82rem;">${f.method}</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">${i18n.t('lbl_timing')}:</span>
+            <span style="font-size:0.82rem;">${f.timing}</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">NPK:</span>
+            <span class="badge badge-blue" style="font-size:0.75rem;">${f.npk}</span>
+          </div>
+        </div>
+        <p style="margin-top:10px;font-size:0.8rem;color:var(--clr-text3);">✅ ${f.benefits}</p>
+        ${soilRec && soilRec.organic.some(o => f.name.includes(o)) ? '<div class="badge badge-yellow" style="margin-top:8px;">⭐ Recommended for your soil</div>' : ''}
+      </div>
+    `).join('');
+
+    // Inorganic
+    const inorgList = document.getElementById('inorganicList');
+    inorgList.innerHTML = FERTILIZERS.inorganic.map(f => `
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <span style="font-size:2rem;">${f.emoji}</span>
+          <div>
+            <div style="font-weight:700;font-size:0.95rem;">${f.name}</div>
+            <span class="badge badge-yellow">Chemical</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">${i18n.t('lbl_qty_acre')}:</span>
+            <span style="font-weight:600;font-size:0.85rem;">${f.qty}</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">${i18n.t('lbl_method')}:</span>
+            <span style="font-size:0.82rem;">${f.method}</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">${i18n.t('lbl_timing')}:</span>
+            <span style="font-size:0.82rem;">${f.timing}</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span style="color:var(--clr-text3);font-size:0.8rem;width:90px;">NPK:</span>
+            <span class="badge badge-blue" style="font-size:0.75rem;">${f.npk}</span>
+          </div>
+        </div>
+        <p style="margin-top:10px;font-size:0.8rem;color:var(--clr-text3);">✅ ${f.benefits}</p>
+        ${soilRec && soilRec.primary.some(o => f.name.includes(o)) ? '<div class="badge badge-green" style="margin-top:8px;">⭐ Priority for your soil</div>' : ''}
+      </div>
+    `).join('');
+
+    // Schedule
+    const schedule = document.getElementById('fertScheduleContent');
+    const stages = [
+      { stage: 'Land Preparation', week: '1-2', fert: 'FYM 5T/acre + Neem Cake 100kg', type: 'organic' },
+      { stage: 'Basal Dose (at planting)', week: '2-3', fert: 'DAP 50kg + MOP 20kg + Zinc Sulphate 10kg', type: 'inorganic' },
+      { stage: 'First Split (30 DAS)', week: '5-6', fert: 'Urea 25kg + Biofertilizer foliar spray', type: 'mixed' },
+      { stage: 'Second Split (60 DAS)', week: '9-10', fert: 'Urea 20kg + Vermicompost 1T (side dressing)', type: 'mixed' },
+      { stage: 'Third Split (90 DAS)', week: '13-14', fert: 'Urea 15kg + Micronutrient Mix 5kg', type: 'inorganic' },
+      { stage: 'Final Stage', week: '16-18', fert: 'Panchagavya foliar spray (3% solution)', type: 'organic' },
+    ];
+    schedule.innerHTML = `
+      <div class="alert alert-info mb-4">${soilRec ? '📌 Soil Note: ' + soilRec.note : '📌 Follow the schedule based on crop growth stages.'}</div>
+      <div class="timeline">
+        ${stages.map(s => `
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-week">Week ${s.week} – ${s.stage}</div>
+            <div class="timeline-task" style="display:flex;align-items:center;gap:8px;">
+              <span class="badge ${s.type==='organic'?'badge-green':s.type==='inorganic'?'badge-yellow':'badge-blue'}">${s.type}</span>
+            </div>
+            <div class="timeline-desc" style="margin-top:6px;padding:10px;background:var(--clr-surface2);border-radius:8px;">🧪 ${s.fert}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    // Yield stats
+    const curY = (crop.yield_range[0] * 0.7).toFixed(1);
+    const recY = ((crop.yield_range[0] + crop.yield_range[1]) / 2).toFixed(1);
+    const inc = Math.round(((recY - curY) / curY) * 100);
+    document.getElementById('fertCurrentYield').textContent = curY + ' Tons/Acre';
+    document.getElementById('fertRecYield').textContent = recY + ' Tons/Acre';
+    document.getElementById('fertIncrease').textContent = '+' + inc + '%';
+    drawBarChart('fertYieldChart', ['No Fertilizer','Organic Only','Chemical Only','Combined (Recommended)'],
+      [parseFloat(curY)*0.7, parseFloat(curY)*1.1, parseFloat(curY)*1.3, parseFloat(recY)]);
+
+    document.getElementById('fertResults').classList.remove('hidden');
+    document.getElementById('fertResults').scrollIntoView({ behavior: 'smooth' });
+    Toast.success('Fertilizer plan ready!');
+  }
+</script>
+</body>
+</html>
